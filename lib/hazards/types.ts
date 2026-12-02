@@ -65,7 +65,9 @@ export type HazardMapLayer = {
   // 'events' draws a vector overlay of historic events in place of the raster
   kind?: 'raster' | 'events'
   // one per time period when the quantity is stored per climate (e.g. bp_2011, bp_2047)
-  variable?: string | Partial<Record<ScenarioKey, string>>
+  variable?:
+    | string
+    | { current?: string; future?: string | Record<FutureWindow, string> }
   // values are multiplied by unitScale into this unit
   unit: string
   unitScale: number

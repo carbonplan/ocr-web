@@ -1,6 +1,14 @@
+import { OCR_BUCKET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
-import fire from './fire'
 import { HISTORIC_STORMS_LAYER_ID } from '@/lib/historic-events'
+
+const VERSION = 'v2.0.0'
+
+const OUTPUT =
+  process.env.NEXT_PUBLIC_HURRICANE_OUTPUT_URL ??
+  `${OCR_BUCKET_URL}/output/hurricane/${VERSION}`
+
+const STORE = `${OUTPUT}/store.icechunk`
 
 // Saffir-Simpson category edges (1-min sustained wind, mph)
 const SAFFIR_SIMPSON = {
@@ -13,12 +21,6 @@ const SAFFIR_SIMPSON = {
 // m/s -> mph
 const MPH_PER_MS = 2.23694
 
-const CHAZ_BASE =
-  process.env.NEXT_PUBLIC_WIND_ZARR_BASE ??
-  'https://carbonplan-ocr.s3.amazonaws.com/ocr-explore/CHAZ/processed'
-
-const chazUrl = (id: string) => `${CHAZ_BASE}/${id}`
-
 const hurricane: HazardConfig = {
   id: 'hurricane',
   label: 'Hurricane',
@@ -30,7 +32,7 @@ const hurricane: HazardConfig = {
   binBoundaries: [0, 0.01, 0.02, 0.035, 0.06, 0.1, 0.2, 0.5, 1, 3],
   // ead is stored as a fraction per year
   unitScale: 100,
-  buildingsMode: 'query',
+  buildingsMode: 'attributes',
   axisLabel: 'Expected annual loss',
   climateTooltip:
     'Current estimates are based on tropical cyclones downscaled from the ERA5 reanalysis (1981-2019). Future estimates use the median of CHAZ simulations driven by six CMIP6 climate models under SSP3-7.0.',
@@ -38,21 +40,24 @@ const hurricane: HazardConfig = {
   rasterOptions: {
     zarrVersion: 3,
   },
-  // ead is the rendered band; the same stores carry the curves and recurrence
-  // bands the building query reads (see lib/chaz-query.ts)
+  // ead is the rendered band; group "point" carries the curves and recurrence
+  // bands the detail query reads (see lib/chaz-query.ts)
   datasets: {
     current: {
-      source: chazUrl('chaz_conus_v2_ERA5_points'),
-      variable: 'ead',
+      source: STORE,
+      store: 'icechunk',
+      variable: 'ead_2000',
     },
     future: {
       fut1: {
-        source: chazUrl('chaz_conus_v2_ssp370_fut1_CRH_median_points'),
-        variable: 'ead',
+        source: STORE,
+        store: 'icechunk',
+        variable: 'ead_2050',
       },
       fut2: {
-        source: chazUrl('chaz_conus_v2_ssp370_fut2_CRH_median_points'),
-        variable: 'ead',
+        source: STORE,
+        store: 'icechunk',
+        variable: 'ead_2090',
       },
     },
   },
@@ -63,12 +68,23 @@ const hurricane: HazardConfig = {
       fut2: '2081-2100',
     },
   },
-  // no wind building outputs yet: fire's footprints, without its columns
   vector: {
-    version: fire.vector.version,
-    buildings: fire.vector.buildings,
+    version: VERSION,
+    buildings: `${OUTPUT}/vector/buildings.geoparquet`,
+    regions: `${OUTPUT}/vector/regions`,
+    regionsExtension: 'geoparquet',
     detailColumns: [],
-    downloadColumns: [],
+    downloadColumns: [
+      'ead_2000',
+      'ead_2050',
+      'ead_2090',
+      'ead_lower_2000',
+      'ead_upper_2000',
+      'ead_lower_2050',
+      'ead_upper_2050',
+      'ead_lower_2090',
+      'ead_upper_2090',
+    ],
   },
   mapLayers: [
     {
@@ -81,7 +97,13 @@ const hurricane: HazardConfig = {
     },
     {
       id: 'wind_speed',
-      variable: 'wind_speed',
+      variable: {
+        current: 'wind_speed_2000',
+        future: {
+          fut1: 'wind_speed_2050',
+          fut2: 'wind_speed_2090',
+        },
+      },
       axisLabel: 'Wind speed',
       unit: 'mph',
       unitScale: MPH_PER_MS,

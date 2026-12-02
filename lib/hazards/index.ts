@@ -57,7 +57,11 @@ export const resolveLayerVariable = (
   selection: HazardSelection,
 ): string => {
   const own = getMapLayer(config, id)?.variable
-  const variable = typeof own === 'string' ? own : own?.[selection.timePeriod]
+  let variable: string | undefined
+  if (typeof own === 'string') variable = own
+  else if (selection.timePeriod === 'current') variable = own?.current
+  else if (typeof own?.future === 'string') variable = own.future
+  else variable = own?.future?.[selection.futureWindow]
   return variable ?? resolveHazardDataset(config, selection).variable
 }
 
