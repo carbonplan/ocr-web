@@ -34,7 +34,7 @@ const BurnProbability = () => {
         aria: `More information about ${horizon}-year time horizon`,
         label: `${horizon} ${horizon > 1 ? 'years' : 'year'}`,
         unit: '#',
-        toFixed: 3,
+        toFixed: 4,
         value: getProbabilityOverHorizon(horizon, bp),
       })),
     [bp],

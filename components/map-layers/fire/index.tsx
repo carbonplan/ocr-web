@@ -57,6 +57,8 @@ const FireLayers = () => {
         label='Burn probability'
         checked={mapLayer === 'bp'}
         unit='#'
+        toFixed={4}
+        leadingZero={false}
         setChecked={() => setMapLayer('bp')}
         value={bp}
         color={bpColor}

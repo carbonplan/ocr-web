@@ -40,7 +40,7 @@ const RiskOfLoss = () => {
       key: 'bp',
       operator: 'x',
       unit: '#',
-      toFixed: 3,
+      toFixed: 4,
       label: (
         <>
           Burn{' '}

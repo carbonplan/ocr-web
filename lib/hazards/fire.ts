@@ -49,6 +49,8 @@ const fire: HazardConfig = {
       binBoundaries: [
         0, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05,
       ],
+      // the full values overlap, so only powers of ten (and the top) are named
+      boundaryLabels: ['0', '.0001', '', '', '.001', '', '', '.01', '', '.05'],
       axisLabel: 'Burn probability',
       // its own colorbar: bins are not risk scores, and have no names
       customColormap: true,

@@ -322,7 +322,9 @@ const Colorbar = ({ sx }: { sx?: ThemeUIStyleObject }) => {
             <TickLabels
               bottom
               values={boundaryTicks}
-              format={(d: number) => binBoundaries[d]}
+              format={(d: number) =>
+                activeLayer.boundaryLabels?.[d] ?? binBoundaries[d]
+              }
             />
             {binLabels.length > 0 && (
               <TickLabels

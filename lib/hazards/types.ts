@@ -71,6 +71,9 @@ export type HazardMapLayer = {
   unitScale: number
   binBoundaries: number[]
   binLabels?: string[]
+  // with customColormap, labels (by index) for binBoundaries' ticks in place
+  // of the raw values; an empty string keeps the tick but drops its label
+  boundaryLabels?: string[]
   axisLabel?: string
   customColormap?: boolean
   // with customColormap, draws the colorbar as named badges, one per bin,

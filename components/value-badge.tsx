@@ -29,6 +29,7 @@ export interface Props {
   toFixed?: number
   sx?: ThemeUIStyleObject
   whitespace?: boolean
+  leadingZero?: boolean
 }
 const ValueBadge = ({
   value,
@@ -37,6 +38,7 @@ const ValueBadge = ({
   toFixed = 2,
   unit = '%',
   whitespace = true,
+  leadingZero = true,
 }: Props) => {
   const { theme } = useThemeUI()
   let formattedValue
@@ -44,7 +46,8 @@ const ValueBadge = ({
   if (typeof value === 'number') {
     const threshold = 1 * 10 ** -toFixed
     lowValue = value > 0 && value < threshold
-    formattedValue = lowValue ? threshold : value.toFixed(toFixed)
+    formattedValue = (lowValue ? threshold : value).toFixed(toFixed)
+    if (!leadingZero) formattedValue = formattedValue.replace(/^0\./, '.')
   } else if (typeof value === 'string') {
     formattedValue = value
   }
