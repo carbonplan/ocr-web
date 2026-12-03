@@ -4,6 +4,7 @@ import { useScore } from '@/hooks/useScore'
 import { RISK_LAYER_ID } from '@/lib/hazards'
 import { useFdpPoint } from '@/hooks/useFdpPoint'
 import { FDP_DRIVERS } from '@/lib/hazards/flood'
+import FloodRisk from './flood-risk'
 import Drivers from './drivers'
 import StandardError, { useStandardErrorColor } from './standard-error'
 import { HISTORIC_FLOODS_LAYER_ID } from '@/lib/historic-events'
@@ -36,7 +37,7 @@ const FloodLayers = () => {
         setChecked={() => setMapLayer(RISK_LAYER_ID)}
         unit='#'
       >
-        TK
+        <FloodRisk />
       </MapLayer>
       <MapLayer
         label='Flood damage probability'
