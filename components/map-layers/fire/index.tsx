@@ -10,6 +10,8 @@ import { useLayerColor } from '@/hooks/useLayerColor'
 import { RISK_LAYER_ID } from '@/lib/hazards'
 import FireRisk from './fire-risk'
 import RiskOfLoss from './risk-of-loss'
+import BurnProbability from './burn-probability'
+import ConditionalRisk from './conditional-risk'
 import HistoricFires, { useHistoricFires } from './historic-fires'
 import { HISTORIC_FIRES_LAYER_ID } from '@/lib/historic-events'
 
@@ -58,7 +60,9 @@ const FireLayers = () => {
         setChecked={() => setMapLayer('bp')}
         value={bp}
         color={bpColor}
-      ></MapLayer>
+      >
+        <BurnProbability />
+      </MapLayer>
       <MapLayer
         label='Conditional risk'
         checked={mapLayer === 'crps'}
@@ -66,7 +70,9 @@ const FireLayers = () => {
         value={conditionalRisk}
         color={conditionalRiskColor}
         toFixed={1}
-      ></MapLayer>
+      >
+        <ConditionalRisk />
+      </MapLayer>
       <MapLayer
         label='Previous fires'
         checked={mapLayer === HISTORIC_FIRES_LAYER_ID}
