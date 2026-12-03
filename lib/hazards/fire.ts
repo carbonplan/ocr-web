@@ -45,23 +45,19 @@ const fire: HazardConfig = {
       variable: { current: 'bp_2011', future: 'bp_2047' },
       unit: '#',
       unitScale: 1,
-      // annual probability; half of burnable land is below 0.001
-      binBoundaries: [
-        0, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05,
-      ],
-      // the full values overlap, so only powers of ten (and the top) are named
-      boundaryLabels: ['0', '.0001', '', '', '.001', '', '', '.01', '', '.05'],
+      binBoundaries: [0.0001, 0.05],
+      continuous: true,
+      scale: 'log',
+      ticks: [0.0001, 0.001, 0.01, 0.05],
       axisLabel: 'Burn probability',
-      // its own colorbar: bins are not risk scores, and have no names
-      customColormap: true,
-      binLabels: Array(10).fill(''),
     },
     {
       id: 'crps',
       variable: 'crps_scott',
       unit: '%',
       unitScale: 1,
-      binBoundaries: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+      continuous: true,
+      binBoundaries: [0, 100],
       axisLabel: 'Conditional risk',
       customColormap: true,
       binLabels: Array(10).fill(''),

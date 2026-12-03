@@ -71,9 +71,6 @@ export type HazardMapLayer = {
   unitScale: number
   binBoundaries: number[]
   binLabels?: string[]
-  // with customColormap, labels (by index) for binBoundaries' ticks in place
-  // of the raw values; an empty string keeps the tick but drops its label
-  boundaryLabels?: string[]
   axisLabel?: string
   customColormap?: boolean
   // with customColormap, draws the colorbar as named badges, one per bin,
@@ -93,6 +90,12 @@ export type HazardMapLayer = {
   // colored along the ramp between binBoundaries' two entries rather than in
   // bins
   continuous?: boolean
+  // with continuous, positions values along the ramp by their logarithm;
+  // binBoundaries' first entry must then be positive, and values at or below
+  // zero are left unpainted
+  scale?: 'linear' | 'log'
+  // with continuous, values marked on the colorbar; defaults to the ends
+  ticks?: number[]
   selector?: HazardLayerSelector
 }
 
