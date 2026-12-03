@@ -171,7 +171,7 @@ const HistoricFloods = () => {
           }}
         >
           <Box sx={tableSx.tableHead}>Date</Box>
-          <Box sx={tableSx.tableHead}>damage</Box>
+          {floodSource === 'noaa' && <Box sx={tableSx.tableHead}>damage</Box>}
         </Flex>
         {!hasSelection && (
           <Box sx={{ mt: 2, color: 'secondary' }}>
@@ -192,13 +192,13 @@ const HistoricFloods = () => {
           <Box sx={{ mt: 2, color: 'secondary' }}>
             No {floodSource === 'noaa' ? 'NOAA' : floodSource} record of a flood
             near this location. Map another source to see the{' '}
-            {events.length === 1 ? 'one' : events.length}{' '}
-            {events.length > 1 ? 'floods' : 'flood'} recorded here.
+            {events.length === 1 ? 'flood' : 'floods'} recorded here.
           </Box>
         )}
 
         {visible.map((event) => {
-          const damage = reportedDamage(event)
+          const isNoaa = floodSource === 'noaa'
+          const damage = isNoaa ? reportedDamage(event) : null
           return (
             <Box
               key={event.id}
@@ -217,18 +217,18 @@ const HistoricFloods = () => {
                 }}
               >
                 <Box sx={tableSx.tableHead}>{formatDate(event.date)}</Box>
-                <ValueBadge
-                  value={damage ? formatDollars(damage) : null}
-                  unit='$'
-                  sx={{
-                    flexShrink: 0,
-                    ...(damage === null && { color: 'secondary' }),
-                  }}
-                />
+                <Box
+                  aria-hidden={!isNoaa}
+                  sx={{ visibility: isNoaa ? 'visible' : 'hidden' }}
+                >
+                  <ValueBadge
+                    value={damage ? formatDollars(damage) : null}
+                    unit='$'
+                    sx={{ flexShrink: 0 }}
+                  />
+                </Box>
               </Flex>
-              <Box sx={{ mt: 1, fontFamily: 'faux', letterSpacing: 'faux' }}>
-                {LINES[floodSource](event)}
-              </Box>
+              <Box sx={{ mt: 1 }}>{LINES[floodSource](event)}</Box>
             </Box>
           )
         })}
