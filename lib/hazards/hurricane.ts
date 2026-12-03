@@ -21,6 +21,12 @@ const SAFFIR_SIMPSON = {
 // m/s -> mph
 const MPH_PER_MS = 2.23694
 
+// Default score bins (percent per year) fit on CONUS buildings; also synced
+// from the GeoParquet `bins` metadata when region files load.
+const HURRICANE_BINS = [
+  0, 0.008, 0.02, 0.035, 0.06, 0.12, 0.17, 0.21, 0.25, 0.28,
+]
+
 const hurricane: HazardConfig = {
   id: 'hurricane',
   label: 'Hurricane',
@@ -28,8 +34,7 @@ const hurricane: HazardConfig = {
   description:
     'Hurricane risk represents the expected annual loss from tropical cyclone damage, derived from the CHAZ model.',
   colormap: 'teals',
-  // same score bins as fire (percent per year)
-  binBoundaries: [0, 0.01, 0.02, 0.035, 0.06, 0.1, 0.2, 0.5, 1, 3],
+  binBoundaries: HURRICANE_BINS,
   // ead is stored as a fraction per year
   unitScale: 100,
   buildingsMode: 'attributes',
@@ -90,8 +95,7 @@ const hurricane: HazardConfig = {
     {
       id: 'annual_loss',
       unit: '%',
-      // same score bins as fire (percent per year)
-      binBoundaries: [0, 0.01, 0.02, 0.035, 0.06, 0.1, 0.2, 0.5, 1, 3],
+      binBoundaries: HURRICANE_BINS,
       // ead is stored as a fraction per year
       unitScale: 100,
     },
