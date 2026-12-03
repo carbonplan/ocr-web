@@ -78,6 +78,7 @@ const fire: HazardConfig = {
       process.env.NEXT_PUBLIC_BUILDING_URL ??
       `${OUTPUT}/vector/buildings.geoparquet`,
     regions: process.env.NEXT_PUBLIC_REGIONS_URL ?? `${OUTPUT}/vector/regions`,
+    statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [
       'bp_2011',
       'bp_2047',

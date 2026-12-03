@@ -8,7 +8,6 @@ import { LICENSE_INFO } from '@/lib/config'
 import { HazardVectorData } from '@/lib/hazards'
 import { useStore } from '@/lib/store'
 import { getBoundingBox, getGeographyName, getGeoid } from '@/lib/risk-utils'
-import { GeographyKey } from '@/types/location'
 import useTracking from '@/hooks/useTracking'
 import type { Bbox, DownloadRow } from '@/lib/region-download'
 
@@ -73,7 +72,15 @@ export const DownloadButton = ({
   )
 }
 
-const REGION_TYPES: Partial<Record<GeographyKey, string>> = {
+export type BuildingDownloadLevel = 'county' | 'censusTract' | 'censusBlock'
+
+const LEVEL_LABELS: Record<BuildingDownloadLevel, string> = {
+  county: 'county',
+  censusTract: 'census tract',
+  censusBlock: 'census block',
+}
+
+const REGION_TYPES: Record<BuildingDownloadLevel, string> = {
   county: 'county',
   censusTract: 'tract',
   censusBlock: 'block',
@@ -221,7 +228,7 @@ async function downloadGeoJSON(
   )
 }
 
-export const Download = () => {
+export const Download = ({ level }: { level: BuildingDownloadLevel }) => {
   const track = useTracking()
   const [loading, setLoading] = useState({ csv: false, geojson: false })
   const abortRefs = useRef<Record<'csv' | 'geojson', AbortController | null>>({
@@ -229,19 +236,12 @@ export const Download = () => {
     geojson: null,
   })
   const vector = useStore((state) => state.riskConfig.vector)
-  const selectedGeographyLevel = useStore(
-    (state) => state.selectedGeographyLevel,
-  )
-  const geoid = useStore((state) =>
-    getGeoid(state.activeGeographies[selectedGeographyLevel]),
-  )
+  const geography = useStore((state) => state.activeGeographies[level])
+  const geoid = getGeoid(geography)
   const countyName = useStore((state) =>
     getGeographyName(state.activeGeographies.county),
   )
-  const activeGeographies = useStore((state) => state.activeGeographies)
-  const isDownloadableLevel =
-    selectedGeographyLevel !== 'state' && selectedGeographyLevel !== 'nation'
-  const disabled = !activeGeographies[selectedGeographyLevel]
+  const disabled = !geography
 
   useEffect(() => {
     return () => {
@@ -251,11 +251,11 @@ export const Download = () => {
       abortRefs.current.geojson = null
       setLoading({ csv: false, geojson: false })
     }
-  }, [geoid, selectedGeographyLevel, vector])
+  }, [geoid, level, vector])
   let filename: string
-  if (selectedGeographyLevel === 'county') {
+  if (level === 'county') {
     filename = `${countyName?.replaceAll(' ', '-')}-County-${geoid}`
-  } else if (selectedGeographyLevel === 'censusTract') {
+  } else if (level === 'censusTract') {
     filename = `Census-Tract-${geoid}`
   } else {
     filename = `Census-Block-${geoid}`
@@ -274,16 +274,16 @@ export const Download = () => {
     const startTime = performance.now()
     try {
       track('data_download', {
-        geography: selectedGeographyLevel,
+        geography: level,
         geoid: geoid ?? '',
       })
 
       if (!geoid) throw new Error('No geography selected')
 
-      const regionType = REGION_TYPES[selectedGeographyLevel]
+      const regionType = REGION_TYPES[level]
       if (!regionType) throw new Error('Invalid geography level')
 
-      const bbox = getBoundingBox(activeGeographies[selectedGeographyLevel])
+      const bbox = getBoundingBox(geography)
       if (!bbox) throw new Error('No bounds for the selected geography')
 
       if (format === 'csv') {
@@ -311,14 +311,14 @@ export const Download = () => {
         (error instanceof DOMException && error.name === 'AbortError')
       if (isAbort) {
         track('data_download_cancel', {
-          geography: selectedGeographyLevel,
+          geography: level,
           geoid: geoid ?? '',
           format,
           duration_bucket: bucketDuration(performance.now() - startTime),
         })
       } else {
         track('data_download_error', {
-          geography: selectedGeographyLevel,
+          geography: level,
           geoid: geoid ?? '',
         })
         console.error('Download failed:', error)
@@ -334,22 +334,11 @@ export const Download = () => {
     }
   }
 
-  if (!isDownloadableLevel) {
-    return (
-      <DownloadButton
-        label='Download not available'
-        loading={false}
-        disabled
-        showSuffix={false}
-      />
-    )
-  }
-
   return (
     <Flex
       sx={{ gap: 3, flexWrap: 'wrap' }}
       role='group'
-      aria-label='Download regional data'
+      aria-label={`Download ${LEVEL_LABELS[level]} building data`}
     >
       <DownloadButton
         label='CSV'
@@ -359,7 +348,7 @@ export const Download = () => {
         ariaLabel={
           loading.csv
             ? 'Cancel CSV download'
-            : `Download ${disabled ? 'regional' : selectedGeographyLevel} data as CSV`
+            : `Download ${LEVEL_LABELS[level]} building data as CSV`
         }
       />
       <DownloadButton
@@ -370,7 +359,7 @@ export const Download = () => {
         ariaLabel={
           loading.geojson
             ? 'Cancel GeoJSON download'
-            : `Download ${disabled ? 'regional' : selectedGeographyLevel} data as GeoJSON`
+            : `Download ${LEVEL_LABELS[level]} building data as GeoJSON`
         }
       />
     </Flex>

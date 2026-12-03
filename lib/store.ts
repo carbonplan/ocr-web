@@ -114,8 +114,6 @@ type Store = {
   }) => void
   selectedGeographyLevel: GeographyKey
   setSelectedGeographyLevel: (level: GeographyKey) => void
-  hasManuallySelectedGeography: boolean
-  setHasManuallySelectedGeography: (value: boolean) => void
   showGeographyHighlight: boolean
   setShowGeographyHighlight: (show: boolean) => void
   timePeriod: 'current' | 'future'
@@ -205,9 +203,6 @@ export const useStore = create<Store>((set, get) => ({
     // lookups read only the level shown, so a new level is looked up again
     repeatGeographyQuery(get)
   },
-  hasManuallySelectedGeography: false,
-  setHasManuallySelectedGeography: (value) =>
-    set({ hasManuallySelectedGeography: value }),
   showGeographyHighlight: false,
   setShowGeographyHighlight: (show) => set({ showGeographyHighlight: show }),
   timePeriod: 'current',

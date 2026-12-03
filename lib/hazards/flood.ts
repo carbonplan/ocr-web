@@ -61,6 +61,7 @@ const flood: HazardConfig = {
     buildings: `${OUTPUT}/vector/buildings.geoparquet`,
     regions: `${OUTPUT}/vector/regions`,
     regionsExtension: 'geoparquet',
+    statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [],
     downloadColumns: ['fdp'],
   },

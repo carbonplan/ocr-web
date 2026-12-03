@@ -1,3 +1,4 @@
+import { OCR_BUCKET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import fire from './fire'
 import { HISTORIC_STORMS_LAYER_ID } from '@/lib/historic-events'
@@ -16,6 +17,9 @@ const MPH_PER_MS = 2.23694
 const CHAZ_BASE =
   process.env.NEXT_PUBLIC_WIND_ZARR_BASE ??
   'https://carbonplan-ocr.s3.amazonaws.com/ocr-explore/CHAZ/processed'
+
+// placeholder: no hurricane outputs are published yet
+const OUTPUT = `${OCR_BUCKET_URL}/output/hurricane/v0.0.0`
 
 const chazUrl = (id: string) => `${CHAZ_BASE}/${id}`
 
@@ -67,6 +71,7 @@ const hurricane: HazardConfig = {
   vector: {
     version: fire.vector.version,
     buildings: fire.vector.buildings,
+    statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [],
     downloadColumns: [],
   },

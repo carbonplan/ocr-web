@@ -41,8 +41,9 @@ export type HazardVectorData = {
   regions?: string
   // of the region files; 'parquet' when absent
   regionsExtension?: 'parquet' | 'geoparquet'
-  // per-level stats.csv and stats.geojson
-  statsBase?: string
+  // per-level stats.csv and stats.geojson; where the pipeline publishes them,
+  // whether or not they exist yet
+  statsBase: string
   // building columns read by row on selection, beyond the dataset variables
   detailColumns: string[]
   // building columns in region downloads

@@ -10,7 +10,7 @@ import {
   HazardSelector,
   TimePeriodSelector,
   Colorbar,
-  RegionalInfo,
+  DataDownloads,
   About,
   Footer,
   Geocode,
@@ -147,7 +147,7 @@ const MobileDrawer = () => {
                   <Colorbar />
                   <Geocode />
                   <MapLayers />
-                  <RegionalInfo />
+                  <DataDownloads />
                   <About />
                 </Box>
                 <Footer />
