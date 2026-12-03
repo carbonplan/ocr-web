@@ -100,14 +100,6 @@ export const BUILDING_MAX_ZOOM = 14
 // risk, so a click there is not a building selection.
 export const BUILDING_SELECT_MIN_ZOOM = 6
 
-export const STATISTICS_PATHS = {
-  county: 'counties',
-  censusTract: 'tracts',
-  censusBlock: 'block',
-  state: 'states',
-  nation: 'nation',
-} as const
-
 export const RASTER_ZOOM_THRESHOLD = 14
 
 export const GEOGRAPHY_MIN_ZOOM = {
