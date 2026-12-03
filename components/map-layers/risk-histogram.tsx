@@ -226,7 +226,7 @@ const RiskHistogram = () => {
   }
 
   return (
-    <Box sx={{ mb: 6 }}>
+    <Box>
       <Box sx={{ position: 'relative', mt: 2, mb: 7 }}>
         <Histogram
           region={getRegionName()}
