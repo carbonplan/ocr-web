@@ -69,6 +69,11 @@ export type Geography = {
   bbox: Extent
 }
 
+// Where the regions shown are: a map point, or a building's block GEOID
+export type GeographyTarget =
+  | { kind: 'point'; lng: number; lat: number }
+  | { kind: 'id'; geoid: string }
+
 export type Suggestion = {
   title: string
   id: string

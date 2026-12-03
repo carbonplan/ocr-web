@@ -5,11 +5,15 @@ import { Select, Table } from '@carbonplan/components'
 import { useShallow } from 'zustand/react/shallow'
 import { LngLatBounds } from 'maplibre-gl'
 
-import { getGeographyRisk, getBoundingBox } from '@/lib/risk-utils'
+import {
+  getGeographyRisk,
+  getBoundingBox,
+  getRegionName,
+} from '@/lib/risk-utils'
 import { useStore } from '@/lib/store'
-import { GEOGRAPHY_MIN_ZOOM } from '@/lib/config'
 import { GeographyKey } from '@/types/location'
 import { useScore } from '@/hooks/useScore'
+import { useGeography } from '@/hooks/useGeography'
 import Histogram, { formatBuildingCount } from './histogram'
 import ValueBadge from '../value-badge'
 import EyeCheckbox from '../eye-checkbox'
@@ -29,19 +33,17 @@ const RiskHistogram = () => {
   const hazardLabel = useStore((state) => state.riskConfig.label)
   const selectedBuilding = useStore((state) => state.selectedBuilding)
   const map = useStore((state) => state.map)
-  const geographyLevel = useStore((state) => state.selectedGeographyLevel)
-  const setGeographyLevel = useStore((state) => state.setSelectedGeographyLevel)
-  const showOnMap = useStore((state) => state.showGeographyHighlight)
-  const setShowOnMap = useStore((state) => state.setShowGeographyHighlight)
-  const activeGeographies = useStore(
-    useShallow((state) => state.activeGeographies),
-  )
-  const geographiesLoading = useStore((state) => state.geographiesLoading)
-  const [zoom, setZoom] = useState(0)
-  const activeGeography = activeGeographies[geographyLevel]
+  const setGeographyHighlight = useStore((state) => state.setGeographyHighlight)
+  const [geographyLevel, setGeographyLevel] = useState<GeographyKey>('nation')
+  const [showOnMap, setShowOnMap] = useState(false)
+  const {
+    geography: activeGeography,
+    loading: geographyLoading,
+    zoomedIn,
+  } = useGeography(geographyLevel)
 
   // with no region yet, the hook would describe the selection instead
-  const regionScore = useScore(activeGeography ?? null)
+  const regionScore = useScore(activeGeography)
   const { score, color } = activeGeography
     ? regionScore
     : { score: null, color: undefined }
@@ -49,51 +51,25 @@ const RiskHistogram = () => {
   const data = useStore(
     useShallow(
       (state) =>
-        getGeographyRisk(
-          state.activeGeographies[geographyLevel],
-          state.riskConfig,
-          state,
-        ) ?? [],
+        getGeographyRisk(activeGeography, state.riskConfig, state) ?? [],
     ),
   )
+
+  const highlightGeoid = showOnMap ? activeGeography?.geoid : undefined
+  useEffect(() => {
+    setGeographyHighlight(
+      highlightGeoid ? { level: geographyLevel, geoid: highlightGeoid } : null,
+    )
+  }, [geographyLevel, highlightGeoid, setGeographyHighlight])
+  // the outline belongs to this panel; another hazard's starts without one
+  useEffect(() => () => setGeographyHighlight(null), [setGeographyHighlight])
 
   const previousBoundsRef = useRef<LngLatBounds | null>(null)
   const previousBuildingIDRef = useRef<number | null>(null)
 
-  function getRegionName(args: { mode: 'short' }): string | null
-  function getRegionName(args?: { mode: 'long' }): string
-  function getRegionName({ mode } = { mode: 'long' }) {
-    const fallback =
-      mode === 'short' ? null : `the ${GEOGRAPHY_LABELS[geographyLevel]}`
-    if (geographyLevel === 'nation') {
-      return fallback
-    }
-
-    const name = activeGeography?.name
-    if (['county', 'state'].includes(geographyLevel)) {
-      if (!name) {
-        return fallback
-      } else if (geographyLevel === 'county') {
-        return `${name} County`
-      } else {
-        return name
-      }
-    }
-
-    const geoid = activeGeography?.geoid
-    if (!geoid) {
-      return fallback
-    }
-    // Extract 4-digit identifiers based on https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html
-    if (geographyLevel === 'censusTract') {
-      return mode === 'short'
-        ? geoid.slice(5, 9)
-        : `Census Tract ${geoid.slice(5, 9)}`
-    }
-    return mode === 'short'
-      ? geoid.slice(11)
-      : `Census Block ${geoid.slice(11)}`
-  }
+  const regionName =
+    getRegionName(geographyLevel, activeGeography) ??
+    `the ${GEOGRAPHY_LABELS[geographyLevel]}`
 
   const fitBoundsToGeography = useCallback(() => {
     if (map && activeGeography) {
@@ -147,20 +123,6 @@ const RiskHistogram = () => {
     }
   }, [selectedBuilding, map, showOnMap])
 
-  useEffect(() => {
-    if (!map) return
-    const updateZoom = () => {
-      setZoom(map.getZoom())
-    }
-    updateZoom()
-    map.on('moveend', updateZoom)
-    return () => {
-      map.off('moveend', updateZoom)
-    }
-  }, [map])
-
-  const isGeographyUnavailable = zoom < GEOGRAPHY_MIN_ZOOM[geographyLevel]
-
   const header = (
     <Flex
       sx={{
@@ -208,7 +170,9 @@ const RiskHistogram = () => {
           cursor: 'pointer',
         }}
       >
-        {getRegionName({ mode: 'short' }) ?? <>&#8203;</>}
+        {getRegionName(geographyLevel, activeGeography, 'short') ?? (
+          <>&#8203;</>
+        )}
         <EyeCheckbox checked={showOnMap} onChange={handleShowRegionChange} />
       </Flex>
     </Flex>
@@ -217,9 +181,9 @@ const RiskHistogram = () => {
   let message
   if (!hasRegions) {
     message = `Regional data not yet available for ${hazardLabel.toLowerCase()}.`
-  } else if (isGeographyUnavailable) {
+  } else if (!zoomedIn) {
     message = `Zoom in to view ${GEOGRAPHY_LABELS[geographyLevel]} data.`
-  } else if (geographiesLoading) {
+  } else if (geographyLoading) {
     message = <Spinner size={24} />
   } else {
     message = 'No data available.'
@@ -229,7 +193,7 @@ const RiskHistogram = () => {
     <Box>
       <Box sx={{ position: 'relative', mt: 2, mb: 7 }}>
         <Histogram
-          region={getRegionName()}
+          region={regionName}
           data={data}
           score={buildingScore}
           sx={data.length > 0 ? undefined : { opacity: 0.1 }}

@@ -94,16 +94,14 @@ const MapComponent = () => {
   const mapControlStyles = useMapControlStyles()
   useBuildingQuery()
   useHistoricEvents()
-  const queryGeographiesAtPoint = useStore(
-    (state) => state.queryGeographiesAtPoint,
-  )
+  const setGeographyTarget = useStore((state) => state.setGeographyTarget)
   const { highlightBuildingAtLocation, selectArea } = useBuildingUtils()
 
   const updateGeographies = useCallback(() => {
     if (!map) return
     const center = map.getCenter()
-    queryGeographiesAtPoint(center.lng, center.lat)
-  }, [map, queryGeographiesAtPoint])
+    setGeographyTarget({ kind: 'point', lng: center.lng, lat: center.lat })
+  }, [map, setGeographyTarget])
 
   useEffect(() => {
     if (!map) return

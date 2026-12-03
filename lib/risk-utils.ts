@@ -4,6 +4,7 @@ import {
   BuildingProperties,
   Coordinates,
   Extent,
+  GeographyKey,
 } from '@/types/location'
 import type { BuildingQueryState } from './store'
 import {
@@ -67,6 +68,27 @@ export const getGeographyRisk = (
 
 export const getGeographyName = (geography: Geography | null): string | null =>
   geography?.name ?? null
+
+/** A region's name, e.g. 'Alameda County' or 'Census Tract 4011'; in short
+ * form a tract or block is named by its number alone. Null for the nation and
+ * for a region not found. */
+export const getRegionName = (
+  level: GeographyKey,
+  geography: Geography | null,
+  mode: 'short' | 'long' = 'long',
+): string | null => {
+  if (level === 'nation' || !geography) return null
+  const { name, geoid } = geography
+  if (level === 'state') return name ?? null
+  if (level === 'county') return name ? `${name} County` : null
+  // 4-digit identifiers, per https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html
+  if (level === 'censusTract') {
+    const tract = geoid.slice(5, 9)
+    return mode === 'short' ? tract : `Census Tract ${tract}`
+  }
+  const block = geoid.slice(11)
+  return mode === 'short' ? block : `Census Block ${block}`
+}
 
 export const getGeoid = (geography: Geography | null): string | null =>
   geography?.geoid ?? null

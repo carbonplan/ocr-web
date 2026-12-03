@@ -1,13 +1,17 @@
 import { Box } from 'theme-ui'
 //@ts-expect-error - carbonplan components types not available
 import { Link, Table } from '@carbonplan/components'
+import { useDownloadGeographies } from '@/hooks/useGeography'
+import { useStore } from '@/lib/store'
+import { DownloadLevel } from '@/lib/region-lookup'
+import { getGeographyName, getRegionName } from '@/lib/risk-utils'
 import Section from '../section'
-import { BuildingDownloadLevel, Download } from './download'
+import { Download } from './download'
 
-const BUILDING_LEVELS: [BuildingDownloadLevel, string][] = [
+const BUILDING_LEVELS: [DownloadLevel, string][] = [
   ['county', 'County'],
-  ['censusTract', 'Tract'],
-  ['censusBlock', 'Block'],
+  ['censusTract', 'Census tract'],
+  ['censusBlock', 'Census block'],
 ]
 
 const tableSx = {
@@ -26,6 +30,17 @@ const tableSx = {
 }
 
 const DataDownloads = () => {
+  const { geographies, loading } = useDownloadGeographies()
+  const hasSelection = useStore((state) => !!state.selectionTarget)
+  const hasRegions = useStore((state) => !!state.riskConfig.vector.regions)
+
+  const status = (level: DownloadLevel) => {
+    if (!hasSelection) return 'No location selected'
+    if (!hasRegions) return 'Not yet available'
+    if (loading) return 'Loading…'
+    return getRegionName(level, geographies[level], 'short') ?? 'Not found'
+  }
+
   return (
     <Section label='Data downloads'>
       <Box>
@@ -49,7 +64,16 @@ const DataDownloads = () => {
         width={[1, [3, 2, 2, 2]]}
         data={BUILDING_LEVELS.map(([level, label]) => [
           label,
-          <Download key={level} level={level} />,
+          <Box key={level}>
+            <Box sx={{ color: 'secondary', fontSize: [1, 1, 1, 2], mb: 1 }}>
+              {status(level)}
+            </Box>
+            <Download
+              level={level}
+              geography={geographies[level]}
+              countyName={getGeographyName(geographies.county)}
+            />
+          </Box>,
         ])}
         index={false}
         sx={{ ...tableSx, mt: 3 }}

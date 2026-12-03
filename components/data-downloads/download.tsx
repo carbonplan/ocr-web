@@ -7,7 +7,9 @@ import { Down, X } from '@carbonplan/icons'
 import { LICENSE_INFO } from '@/lib/config'
 import { HazardVectorData } from '@/lib/hazards'
 import { useStore } from '@/lib/store'
-import { getBoundingBox, getGeographyName, getGeoid } from '@/lib/risk-utils'
+import { getBoundingBox, getGeoid } from '@/lib/risk-utils'
+import type { DownloadLevel } from '@/lib/region-lookup'
+import { Geography } from '@/types/location'
 import useTracking from '@/hooks/useTracking'
 import type { Bbox, DownloadRow } from '@/lib/region-download'
 
@@ -72,15 +74,13 @@ export const DownloadButton = ({
   )
 }
 
-export type BuildingDownloadLevel = 'county' | 'censusTract' | 'censusBlock'
-
-const LEVEL_LABELS: Record<BuildingDownloadLevel, string> = {
+const LEVEL_LABELS: Record<DownloadLevel, string> = {
   county: 'county',
   censusTract: 'census tract',
   censusBlock: 'census block',
 }
 
-const REGION_TYPES: Record<BuildingDownloadLevel, string> = {
+const REGION_TYPES: Record<DownloadLevel, string> = {
   county: 'county',
   censusTract: 'tract',
   censusBlock: 'block',
@@ -228,7 +228,16 @@ async function downloadGeoJSON(
   )
 }
 
-export const Download = ({ level }: { level: BuildingDownloadLevel }) => {
+export const Download = ({
+  level,
+  geography,
+  countyName,
+}: {
+  level: DownloadLevel
+  geography: Geography | null
+  // names a county's file
+  countyName: string | null
+}) => {
   const track = useTracking()
   const [loading, setLoading] = useState({ csv: false, geojson: false })
   const abortRefs = useRef<Record<'csv' | 'geojson', AbortController | null>>({
@@ -236,11 +245,7 @@ export const Download = ({ level }: { level: BuildingDownloadLevel }) => {
     geojson: null,
   })
   const vector = useStore((state) => state.riskConfig.vector)
-  const geography = useStore((state) => state.activeGeographies[level])
   const geoid = getGeoid(geography)
-  const countyName = useStore((state) =>
-    getGeographyName(state.activeGeographies.county),
-  )
   const disabled = !geography
 
   useEffect(() => {
