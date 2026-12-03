@@ -28,12 +28,13 @@ const AnnualLoss = () => {
         <br />
         <br />
         Accounting for the middle 50% of damage-model fits to historical
-        hurricane losses, annual loss is best understood as a range
+        hurricane losses, annual loss is best understood at this location as a
+        range
         {envelope ? (
           <>
             {' '}
             from {format('.2~f')(envelope[0])} to {format('.2~f')(envelope[1])}
-            %.,
+            %.
           </>
         ) : (
           '.'
