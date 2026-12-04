@@ -74,12 +74,9 @@ const TableCell = ({
 }
 
 export const tableSx = {
+  // body font and size, from the section's description variant
   tableHead: {
-    fontSize: [1, 1, 1, 2],
-    fontFamily: 'mono',
-    letterSpacing: 'mono',
-    textTransform: 'uppercase' as const,
-    color: 'secondary',
+    color: 'primary',
     whiteSpace: 'nowrap',
   },
   row: {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Flex, Spinner } from 'theme-ui'
 //@ts-expect-error - carbonplan components types not available
-import { Select, Table } from '@carbonplan/components'
+import { Column, Row, Select, Table } from '@carbonplan/components'
 import { useShallow } from 'zustand/react/shallow'
 import { LngLatBounds } from 'maplibre-gl'
 
@@ -25,6 +25,10 @@ const GEOGRAPHY_LABELS = {
   censusTract: 'census tract',
   censusBlock: 'census block',
 }
+
+const COLUMNS = [4, 3, 3, 3]
+const START = [1, [3, 2, 2, 2]]
+const WIDTH = [1, [3, 2, 2, 2]]
 
 // The active hazard's distribution of risk scores across the selected region,
 // with the selected building's score highlighted
@@ -124,58 +128,58 @@ const RiskHistogram = () => {
   }, [selectedBuilding, map, showOnMap])
 
   const header = (
-    <Flex
-      sx={{
-        alignItems: 'baseline',
-        gap: 3,
-        flexDirection: ['column', 'row', 'row', 'row'],
-        // the table styles its first column as a secondary label
-        color: 'primary',
-      }}
-    >
-      <Select
-        key='geography'
-        aria-label='Select geographic level'
-        size='xs'
-        value={geographyLevel}
-        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-          setGeographyLevel(e.target.value as GeographyKey)
-        }}
-        sx={{
-          '& select': {
-            fontSize: [1, 1, 1, 2],
+    <Row columns={COLUMNS} sx={{ alignItems: 'baseline', color: 'primary' }}>
+      <Column start={START[0]} width={WIDTH[0]}>
+        <Select
+          key='geography'
+          aria-label='Select geographic level'
+          size='xs'
+          value={geographyLevel}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+            setGeographyLevel(e.target.value as GeographyKey)
+          }}
+          sx={{
+            // one step below the xs size, so the arrow and the room left
+            // for it shrink with the text (xs: 14px arrow, 26px padding)
+            '& select': {
+              fontSize: [1, 1, 1, 2],
+              pr: [24, 24, 24, 26],
+            },
+            '& svg': {
+              fill: 'primary',
+              width: [12, 12, 12, 14],
+              height: [12, 12, 12, 14],
+              ml: ['-12px', '-12px', '-12px', '-14px'],
+            },
+          }}
+        >
+          <option value='nation'>Continental U.S.</option>
+          <option value='state'>State</option>
+          <option value='county'>County</option>
+          <option value='censusTract'>Census tract</option>
+          <option value='censusBlock'>Census block</option>
+        </Select>
+      </Column>
+      <Column start={START[1]} width={WIDTH[1]}>
+        <Flex
+          as='label'
+          sx={{
+            gap: 1,
+            pl: [1, 1, 1, '5px'], // the Badge's inner padding
             fontFamily: 'mono',
             letterSpacing: 'mono',
             textTransform: 'uppercase',
-          },
-          '& svg': {
-            fill: 'primary',
-          },
-        }}
-      >
-        <option value='nation'>Continental U.S.</option>
-        <option value='state'>State</option>
-        <option value='county'>County</option>
-        <option value='censusTract'>Census tract</option>
-        <option value='censusBlock'>Census block</option>
-      </Select>
-      <Flex
-        as='label'
-        sx={{
-          gap: 1,
-          fontFamily: 'mono',
-          letterSpacing: 'mono',
-          textTransform: 'uppercase',
-          fontSize: [1, 1, 1, 2],
-          cursor: 'pointer',
-        }}
-      >
-        {getRegionName(geographyLevel, activeGeography, 'short') ?? (
-          <>&#8203;</>
-        )}
-        <EyeCheckbox checked={showOnMap} onChange={handleShowRegionChange} />
-      </Flex>
-    </Flex>
+            fontSize: [1, 1, 1, 2],
+            cursor: 'pointer',
+          }}
+        >
+          {getRegionName(geographyLevel, activeGeography, 'short') ?? (
+            <>&#8203;</>
+          )}
+          <EyeCheckbox checked={showOnMap} onChange={handleShowRegionChange} />
+        </Flex>
+      </Column>
+    </Row>
   )
 
   let message
@@ -216,9 +220,9 @@ const RiskHistogram = () => {
 
       <Table
         header={header}
-        columns={[4, 3, 3, 3]}
-        start={[1, [3, 2, 2, 2]]}
-        width={[1, [3, 2, 2, 2]]}
+        columns={COLUMNS}
+        start={START}
+        width={WIDTH}
         data={[
           [
             'Structures',
@@ -252,12 +256,10 @@ const RiskHistogram = () => {
             py: 2,
             alignItems: 'baseline',
           },
+          // the Table's entries default to its faux font
           '& tr td:first-of-type': {
-            fontFamily: 'mono',
-            letterSpacing: 'mono',
-            textTransform: 'uppercase',
-            color: 'secondary',
-            fontSize: [1, 1, 1, 2],
+            variant: 'description',
+            color: 'primary',
             whiteSpace: 'nowrap',
           },
         }}

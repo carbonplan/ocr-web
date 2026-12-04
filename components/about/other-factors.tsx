@@ -43,15 +43,11 @@ const OtherFactors = () => {
           '& tr:first-of-type': {
             py: 1,
           },
-          '& tr:first-of-type td': {
-            fontFamily: 'mono',
-            letterSpacing: 'mono',
-            textTransform: 'uppercase',
-            color: 'secondary',
-            fontSize: [1, 1, 1, 2],
-          },
           '& td': {
             variant: 'description',
+          },
+          '& tr:first-of-type td': {
+            color: 'primary',
           },
         }}
       />
