@@ -39,6 +39,7 @@ const flood: HazardConfig = {
     'Current estimates are from models trained on flood damage events reported between 2006 and 2025, one per HUC-2 watershed across the contiguous U.S.',
   colormap: 'blues',
   binBoundaries: FLOOD_BINS,
+  hideZeroScore: true,
   // fdp is stored as a probability in [0, 1]
   unitScale: 100,
   buildingsMode: 'attributes',

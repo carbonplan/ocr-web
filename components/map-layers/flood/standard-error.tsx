@@ -10,7 +10,7 @@ import ValueBadge from '../../value-badge'
 const MAX = 100
 const MIN_BRACKET = '6px'
 
-const toPosition = (bins: number[], value: number) => {
+const toPosition = (bins: number[], value: number, hideZeroScore: boolean) => {
   const k = Math.max(
     0,
     bins.findLastIndex((lo) => value >= lo),
@@ -18,7 +18,9 @@ const toPosition = (bins: number[], value: number) => {
   const lo = bins[k]
   const hi = bins[k + 1] ?? MAX
   const within = Math.min(1, Math.max(0, (value - lo) / (hi - lo)))
-  return ((1 + k + within) / (bins.length + 1)) * 100
+  return hideZeroScore
+    ? ((k + within) / bins.length) * 100
+    : ((1 + k + within) / (bins.length + 1)) * 100
 }
 
 // TODO: ensure this color is Badge-friendly
@@ -46,12 +48,13 @@ const StandardError = ({ point }: { point: FdpPointQuery }) => {
   const se = toDisplayUnits(riskConfig, 'fdp_se', data?.fdpSe)
   const seColor = useStandardErrorColor(se)
 
+  const hideZeroScore = Boolean(riskConfig.hideZeroScore)
   let range
   if (p !== null && se !== null) {
     range = {
-      center: toPosition(fdpBins, p),
-      lower: toPosition(fdpBins, Math.max(0, p - se)),
-      upper: toPosition(fdpBins, Math.min(MAX, p + se)),
+      center: toPosition(fdpBins, p, hideZeroScore),
+      lower: toPosition(fdpBins, Math.max(0, p - se), hideZeroScore),
+      upper: toPosition(fdpBins, Math.min(MAX, p + se), hideZeroScore),
     }
   }
 
