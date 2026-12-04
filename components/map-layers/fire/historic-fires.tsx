@@ -1,7 +1,12 @@
 import { Box, Flex } from 'theme-ui'
 import { format } from 'd3-format'
 import { useStore } from '@/lib/store'
-import { useEventSelection, eventRowSx } from '@/hooks/useEventSelection'
+import {
+  useEventSelection,
+  eventRowSx,
+  EVENT_META,
+  META_SEPARATOR,
+} from '@/hooks/useEventSelection'
 import { useColormap } from '@/lib/colormaps'
 import { RISKS, getMapLayer } from '@/lib/hazards'
 import { getBinIndex } from '@/hooks/useLayerColor'
@@ -38,10 +43,13 @@ export const useHistoricFires = () => {
 
 const fireLabel = (fire: FireAtPoint) => (
   <>
-    {formatFireName(fire.name)}{' '}
-    <Box as='span' sx={{ color: 'secondary' }}>
+    {formatFireName(fire.name)}
+    <Box as='span' className={EVENT_META}>
+      {META_SEPARATOR}
       {formatAcres(fire.acres)} ac
-      {fire.type && fire.type !== 'Wildfire' ? ` · ${fire.type}` : ''}
+      {fire.type && fire.type !== 'Wildfire'
+        ? `${META_SEPARATOR}${fire.type}`
+        : ''}
     </Box>
   </>
 )

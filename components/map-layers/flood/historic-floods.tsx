@@ -5,7 +5,12 @@ import {
 } from '@carbonplan/components'
 import { format } from 'd3-format'
 import { useStore } from '@/lib/store'
-import { useEventSelection, eventRowSx } from '@/hooks/useEventSelection'
+import {
+  useEventSelection,
+  eventRowSx,
+  EVENT_META,
+  META_SEPARATOR as SEP,
+} from '@/hooks/useEventSelection'
 import { unionBBox, type BBox } from '@/lib/historic-events/vector-tiles'
 import { NEAR_KM } from '@/lib/historic-events/flood-reports'
 import { SATELLITE_NEAR_KM } from '@/lib/historic-events/flood-satellite'
@@ -85,12 +90,12 @@ const satelliteLine = (event: FloodEvent) => {
   const window =
     nearest.began.slice(0, 7) === nearest.ended.slice(0, 7)
       ? ''
-      : ` · ${formatMonth(nearest.began)} to ${formatMonth(nearest.ended)}`
+      : `${SEP}${formatMonth(nearest.began)} to ${formatMonth(nearest.ended)}`
   return `${
     nearest.distanceKm === 0
       ? 'Water mapped at this location'
       : `Water mapped ${Math.round(nearest.distanceKm * 1000)} m away`
-  }${nearest.cause ? ` · ${nearest.cause}` : ''}${window}`
+  }${nearest.cause ? `${SEP}${nearest.cause}` : ''}${window}`
 }
 
 const noaaLine = (event: FloodEvent) => {
@@ -98,11 +103,11 @@ const noaaLine = (event: FloodEvent) => {
   const nearest = Math.min(...event.reports.map((r) => r.distanceKm))
   if (event.reports.length === 1) {
     const [report] = event.reports
-    return `${report.type} · ${formatKm(nearest)}${
-      report.location ? ` · ${report.location}` : ''
+    return `${report.type}${SEP}${formatKm(nearest)}${
+      report.location ? `${SEP}${report.location}` : ''
     }`
   }
-  return `${event.reports.length} reports · nearest ${formatKm(nearest)}`
+  return `${event.reports.length} reports${SEP}nearest ${formatKm(nearest)}`
 }
 
 const newsLine = (event: FloodEvent) => {
@@ -228,7 +233,9 @@ const HistoricFloods = () => {
                   />
                 </Box>
               </Flex>
-              <Box sx={{ mt: 1 }}>{LINES[floodSource](event)}</Box>
+              <Box className={EVENT_META} sx={{ mt: 1 }}>
+                {LINES[floodSource](event)}
+              </Box>
             </Box>
           )
         })}

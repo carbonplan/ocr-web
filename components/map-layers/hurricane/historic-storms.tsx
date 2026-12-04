@@ -1,6 +1,11 @@
 import { Box, Flex } from 'theme-ui'
 import { useStore } from '@/lib/store'
-import { useEventSelection, eventRowSx } from '@/hooks/useEventSelection'
+import {
+  useEventSelection,
+  eventRowSx,
+  EVENT_META,
+  META_SEPARATOR,
+} from '@/hooks/useEventSelection'
 import { useLayerColor } from '@/hooks/useLayerColor'
 import type { StormAtPoint } from '@/lib/historic-events/storm-tracks'
 import {
@@ -57,8 +62,11 @@ const StormRow = ({ storm }: { storm: StormAtPoint }) => {
       {...rowProps(storm.sid, storm.bbox)}
     >
       <Box>
-        {formatStormName(storm.name)} {storm.season} ·{' '}
-        {formatClosest(storm.closestKm)}
+        {formatStormName(storm.name)} {storm.season}
+        <Box as='span' className={EVENT_META}>
+          {META_SEPARATOR}
+          {formatClosest(storm.closestKm)}
+        </Box>
       </Box>
       <ValueBadge
         value={mph === null ? null : `${mph} mph`}
