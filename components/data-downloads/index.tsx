@@ -18,17 +18,12 @@ const BUILDING_LEVELS: [DownloadLevel, string][] = [
 const DataDownloads = () => {
   const { geographies, loading } = useDownloadGeographies()
   const hasSelection = useStore((state) => !!state.selectionTarget)
-  const hasRegions = useStore((state) => !!state.riskConfig.vector.regions)
 
   const hints = {
-    unavailable: `select a different hazard.`,
     unselected: 'select a location on the map.',
     selected: 'use the downloads below.',
   }
-  let hint: keyof typeof hints
-  if (!hasRegions) hint = 'unavailable'
-  else if (!hasSelection) hint = 'unselected'
-  else hint = 'selected'
+  const hint: keyof typeof hints = hasSelection ? 'selected' : 'unselected'
 
   return (
     <Section label='Data downloads'>
