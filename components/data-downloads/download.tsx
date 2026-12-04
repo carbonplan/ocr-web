@@ -13,6 +13,16 @@ import { Geography } from '@/types/location'
 import useTracking from '@/hooks/useTracking'
 import type { Bbox, DownloadRow } from '@/lib/region-download'
 
+// the suffix icon, sized to the text below xs; the button's own icon sizing
+// is overridden by these
+const SUFFIX_SX = {
+  mt: -1,
+  height: [10, 10, 10, 11],
+  width: [10, 10, 10, 11],
+  ml: '4px',
+  strokeWidth: 1.25,
+}
+
 export const DownloadButton = ({
   label,
   loading,
@@ -37,9 +47,9 @@ export const DownloadButton = ({
   let suffix
   if (showSuffix) {
     if (loading) {
-      suffix = showCancel ? <X sx={{ mt: -1 }} /> : <Spinner sx={{ mt: -1 }} />
+      suffix = showCancel ? <X sx={SUFFIX_SX} /> : <Spinner sx={SUFFIX_SX} />
     } else {
-      suffix = <Down sx={{ mt: -1 }} />
+      suffix = <Down sx={SUFFIX_SX} />
     }
   }
   return (
@@ -62,6 +72,8 @@ export const DownloadButton = ({
         href={href}
         aria-label={ariaLabel || label}
         sx={{
+          // a step below the xs size
+          fontSize: [1, 1, 1, 2],
           '&:disabled': {
             pointerEvents: 'none',
             color: 'muted',
