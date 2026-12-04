@@ -4,20 +4,12 @@ import { useThemeUI, get } from 'theme-ui'
 import { useStore } from '@/lib/store'
 import { LAYERS } from '@/lib/config'
 import { loadRegionGeometry } from '@/lib/region-lookup'
-import { getGeoid } from '@/lib/risk-utils'
 
 const RegionHighlight = () => {
   const { theme } = useThemeUI()
   const map = useStore((state) => state.map)
-  const selectedGeographyLevel = useStore(
-    (state) => state.selectedGeographyLevel,
-  )
-  const showGeographyHighlight = useStore(
-    (state) => state.showGeographyHighlight,
-  )
-  const geoid = useStore((state) =>
-    getGeoid(state.activeGeographies[selectedGeographyLevel]),
-  )
+  const level = useStore((state) => state.geographyHighlight?.level)
+  const geoid = useStore((state) => state.geographyHighlight?.geoid)
   const vector = useStore((state) => state.riskConfig.vector)
   const regions = vector.regions
 
@@ -35,22 +27,15 @@ const RegionHighlight = () => {
           : [],
       })
     show(null)
-    if (showGeographyHighlight && geoid && regions) {
-      loadRegionGeometry(vector, selectedGeographyLevel, geoid)
+    if (level && geoid && regions) {
+      loadRegionGeometry(vector, level, geoid)
         .then((geometry) => current && show(geometry))
         .catch((error) => console.error('Region outline failed:', error))
     }
     return () => {
       current = false
     }
-  }, [
-    map,
-    vector,
-    regions,
-    selectedGeographyLevel,
-    showGeographyHighlight,
-    geoid,
-  ])
+  }, [map, vector, regions, level, geoid])
 
   useEffect(() => {
     if (!map?.getLayer(LAYERS.regionHighlight.layerIds.line)) return

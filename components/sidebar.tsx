@@ -8,7 +8,7 @@ import {
   HazardSelector,
   TimePeriodSelector,
   Colorbar,
-  RegionalInfo,
+  DataDownloads,
   About,
   Footer,
   Geocode,
@@ -82,7 +82,7 @@ const SidebarComponent = () => {
             <Box>
               <Geocode topDivider={false} />
               <MapLayers />
-              <RegionalInfo />
+              <DataDownloads />
               <About />
             </Box>
             <Footer />

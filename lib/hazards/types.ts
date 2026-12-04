@@ -41,8 +41,9 @@ export type HazardVectorData = {
   regions?: string
   // of the region files; 'parquet' when absent
   regionsExtension?: 'parquet' | 'geoparquet'
-  // per-level stats.csv and stats.geojson
-  statsBase?: string
+  // per-level stats.csv and stats.geojson; where the pipeline publishes them,
+  // whether or not they exist yet
+  statsBase: string
   // building columns read by row on selection, beyond the dataset variables
   detailColumns: string[]
   // building columns in region downloads
@@ -92,6 +93,12 @@ export type HazardMapLayer = {
   // colored along the ramp between binBoundaries' two entries rather than in
   // bins
   continuous?: boolean
+  // with continuous, positions values along the ramp by their logarithm;
+  // binBoundaries' first entry must then be positive, and values at or below
+  // zero are left unpainted
+  scale?: 'linear' | 'log'
+  // with continuous, values marked on the colorbar; defaults to the ends
+  ticks?: number[]
   selector?: HazardLayerSelector
 }
 

@@ -34,6 +34,7 @@ const ZarrLayer = () => {
   const unitScale = getUnitScale(riskConfig, mapLayerId)
   const categorical = activeLayer?.categorical ?? false
   const continuous = activeLayer?.continuous ?? false
+  const log = activeLayer?.scale === 'log'
   const selectorDim = activeLayer?.selector?.dim
   const selectorValue = useStore((state) =>
     selectorDim ? state.selectorValues[selectorDim] : null,
@@ -45,6 +46,7 @@ const ZarrLayer = () => {
       buildBinFrag(colorLimits.binBoundaries || [], variable, unitScale, {
         categorical,
         continuous,
+        log,
         colormapLength: colormap.length,
       }),
     [
@@ -53,6 +55,7 @@ const ZarrLayer = () => {
       unitScale,
       categorical,
       continuous,
+      log,
       colormap.length,
     ],
   )

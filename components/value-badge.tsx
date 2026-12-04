@@ -6,20 +6,6 @@ import {
 import { mix } from '@theme-ui/color'
 import { useCallback } from 'react'
 
-const Wrapper = ({
-  lowValue,
-  children,
-}: {
-  lowValue: boolean
-  children: React.ReactNode
-}) => {
-  if (lowValue) {
-    return <Box sx={{ position: 'relative' }}>{children}</Box>
-  } else {
-    return <>{children}</>
-  }
-}
-
 const MIN_CHARS = 6
 
 export interface Props {
@@ -29,6 +15,7 @@ export interface Props {
   toFixed?: number
   sx?: ThemeUIStyleObject
   whitespace?: boolean
+  leadingZero?: boolean
 }
 const ValueBadge = ({
   value,
@@ -37,6 +24,7 @@ const ValueBadge = ({
   toFixed = 2,
   unit = '%',
   whitespace = true,
+  leadingZero = true,
 }: Props) => {
   const { theme } = useThemeUI()
   let formattedValue
@@ -44,7 +32,8 @@ const ValueBadge = ({
   if (typeof value === 'number') {
     const threshold = 1 * 10 ** -toFixed
     lowValue = value > 0 && value < threshold
-    formattedValue = lowValue ? threshold : value.toFixed(toFixed)
+    formattedValue = (lowValue ? threshold : value).toFixed(toFixed)
+    if (!leadingZero) formattedValue = formattedValue.replace(/^0\./, '.')
   } else if (typeof value === 'string') {
     formattedValue = value
   }
@@ -71,7 +60,23 @@ const ValueBadge = ({
     value == null ? unit : `${formattedValue}${unit === '%' ? '%' : ''}`
 
   return (
-    <Wrapper lowValue={lowValue}>
+    <Badge
+      sx={{
+        position: 'relative',
+        fontSize: [1, 1, 1, 2],
+        height: [21, 21, 21, 22],
+        mb: '-5px',
+        transition: 'all 0.2s',
+        userSelect: typeof value == 'number' ? 'all' : 'none',
+        pt: ['1px', 0, 0, 0],
+        ...(whitespace
+          ? { fontFamily: 'mono', minWidth: `${MIN_CHARS}ch` }
+          : {}),
+        ...colors,
+        ...sx,
+      }}
+      onCopy={handleCopy}
+    >
       {lowValue && (
         <Box
           as='span'
@@ -79,31 +84,15 @@ const ValueBadge = ({
             color: 'secondary',
             fontFamily: 'mono',
             position: 'absolute',
-            ml: '-12px',
+            left: '-12px',
+            userSelect: 'none',
           }}
         >
           {'<'}
         </Box>
       )}
-      <Badge
-        sx={{
-          fontSize: [1, 1, 1, 2],
-          height: [21, 21, 21, 22],
-          mb: '-5px',
-          transition: 'all 0.2s',
-          userSelect: typeof value == 'number' ? 'all' : 'none',
-          pt: ['1px', 0, 0, 0],
-          ...(whitespace
-            ? { fontFamily: 'mono', minWidth: `${MIN_CHARS}ch` }
-            : {}),
-          ...colors,
-          ...sx,
-        }}
-        onCopy={handleCopy}
-      >
-        {content}
-      </Badge>
-    </Wrapper>
+      {content}
+    </Badge>
   )
 }
 

@@ -16,13 +16,8 @@ export const useBuildingUtils = () => {
   const setSelectedBuilding = useStore((state) => state.setSelectedBuilding)
   const setSelectedArea = useStore((state) => state.setSelectedArea)
   const setSelectedLocation = useStore((state) => state.setSelectedLocation)
-  const queryGeographiesById = useStore((state) => state.queryGeographiesById)
-  const queryGeographiesAtPoint = useStore(
-    (state) => state.queryGeographiesAtPoint,
-  )
-  const cancelGeographyQueries = useStore(
-    (state) => state.cancelGeographyQueries,
-  )
+  const setGeographyTarget = useStore((state) => state.setGeographyTarget)
+  const setSelectionTarget = useStore((state) => state.setSelectionTarget)
   const { fetchAddress } = useReverseGeocode()
 
   const selectBuilding = useCallback(
@@ -57,9 +52,10 @@ export const useBuildingUtils = () => {
         return current?.file === file && current.id === selected.id
       }
       setSelectedBuilding(selected)
-      // the last building's regions, and any lookup of them still in flight,
-      // no longer apply; region actions wait for this building's regions
-      cancelGeographyQueries()
+      // the last building's regions no longer apply; region actions wait for
+      // this building's block GEOID
+      setGeographyTarget('pending')
+      setSelectionTarget('pending')
       // tiles carry the hazard's variables at half precision; the row has them
       // at full precision, with the detail columns, and the block GEOID that
       // names the regions the building belongs to
@@ -77,12 +73,17 @@ export const useBuildingUtils = () => {
               ...(details as BuildingProperties),
             },
           })
-          queryGeographiesById(String(GEOID))
+          const target = { kind: 'id', geoid: String(GEOID) } as const
+          setGeographyTarget(target)
+          setSelectionTarget(target)
         })
         .catch((error) => {
           console.error('Building details failed:', error)
-          // no GEOID, so the region lookup the selection awaited never starts
-          if (isCurrent()) useStore.getState().setGeographiesLoading(false)
+          // no GEOID, so the regions the selection awaited are never found
+          if (isCurrent()) {
+            setGeographyTarget(null)
+            setSelectionTarget(null)
+          }
         })
       updateSelectedBuildingUrl({ lat, lng })
 
@@ -115,8 +116,8 @@ export const useBuildingUtils = () => {
       map,
       setSelectedBuilding,
       setSelectedLocation,
-      queryGeographiesById,
-      cancelGeographyQueries,
+      setGeographyTarget,
+      setSelectionTarget,
       fetchAddress,
     ],
   )
@@ -134,7 +135,9 @@ export const useBuildingUtils = () => {
       }
       setSelectedArea({ lat, lng })
       updateSelectedAreaUrl({ lat, lng })
-      queryGeographiesAtPoint(lng, lat)
+      const target = { kind: 'point', lng, lat } as const
+      setGeographyTarget(target)
+      setSelectionTarget(target)
 
       setSelectedLocation(null)
       fetchAddress(lat, lng).then((location) => {
@@ -147,7 +150,8 @@ export const useBuildingUtils = () => {
       map,
       setSelectedArea,
       setSelectedLocation,
-      queryGeographiesAtPoint,
+      setGeographyTarget,
+      setSelectionTarget,
       fetchAddress,
     ],
   )

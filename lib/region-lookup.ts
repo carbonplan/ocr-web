@@ -10,7 +10,6 @@ import {
   RegionGeometry,
   RegionRow,
 } from './region-query'
-import { GEOGRAPHY_MIN_ZOOM } from './config'
 import {
   HazardConfig,
   getDatasetVariables,
@@ -18,11 +17,14 @@ import {
   getMedianColumn,
 } from './hazards'
 import type { HazardVectorData } from './hazards/types'
-import { Extent, Geography, GeographyKey } from '@/types/location'
+import {
+  Extent,
+  Geography,
+  GeographyKey,
+  GeographyTarget,
+} from '@/types/location'
 
 type RegionFiles = Pick<HazardVectorData, 'regions' | 'regionsExtension'>
-
-export type ActiveGeographies = Record<GeographyKey, Geography | null>
 
 // The values the tool shows; the files hold every summary column.
 const columnsFor = (hazard: HazardConfig) => [
@@ -388,77 +390,60 @@ const GEOID_LENGTH: Record<Exclude<GeographyKey, 'nation'>, number> = {
   censusBlock: 15,
 }
 
-const NONE: ActiveGeographies = {
-  nation: null,
-  state: null,
+export const DOWNLOAD_LEVELS = ['county', 'censusTract', 'censusBlock'] as const
+
+export type DownloadLevel = (typeof DOWNLOAD_LEVELS)[number]
+
+export type DownloadGeographies = Record<DownloadLevel, Geography | null>
+
+export const NO_DOWNLOAD_GEOGRAPHIES: DownloadGeographies = {
   county: null,
   censusTract: null,
   censusBlock: null,
 }
 
-/** The levels a panel showing `level` reads: the level itself and, for tracts
- * and blocks, their county, which names their downloads. */
-const levelsFor = (level: GeographyKey): GeographyKey[] => {
-  if (level === 'nation') return []
-  if (level === 'censusTract' || level === 'censusBlock')
-    return ['county', level]
-  return [level]
+/** The county at a point, found in its state's file. */
+const countyAt = async (hazard: HazardConfig, lng: number, lat: number) => {
+  const state = await lookup(hazard, 'state', lng, lat)
+  return state ? lookup(hazard, 'county', lng, lat, state.geoid) : null
 }
 
-/** The regions a building belongs to, from its block GEOID, for a panel
- * showing `level`: exact, and each level looked up at once. */
-export const lookupGeographiesById = async (
+/** The region of `level` at `target`, at any zoom: a building's by its block
+ * GEOID, a point's by containment, a tract or block in its county's file. */
+export const lookupGeography = async (
   hazard: HazardConfig,
-  blockGeoid: string,
-  zoom: number,
   level: GeographyKey,
-): Promise<ActiveGeographies> => {
-  if (!hazard.vector.regions) return NONE
-  const wanted = levelsFor(level).filter((l) => zoom >= GEOGRAPHY_MIN_ZOOM[l])
-  const [nationGeography, ...found] = await Promise.all([
-    nationOf(hazard),
-    ...wanted.map((l) =>
-      lookupById(
-        hazard,
-        l,
-        blockGeoid.slice(0, GEOID_LENGTH[l as keyof typeof GEOID_LENGTH]),
-      ),
-    ),
-  ])
-  const out: ActiveGeographies = { ...NONE, nation: nationGeography }
-  wanted.forEach((l, i) => (out[l] = found[i]))
-  return out
+  target: GeographyTarget,
+): Promise<Geography | null> => {
+  if (!hazard.vector.regions) return null
+  if (level === 'nation') return nationOf(hazard)
+  if (target.kind === 'id')
+    return lookupById(hazard, level, target.geoid.slice(0, GEOID_LENGTH[level]))
+  const { lng, lat } = target
+  if (level === 'state') return lookup(hazard, 'state', lng, lat)
+  const county = await countyAt(hazard, lng, lat)
+  if (level === 'county' || !county) return county
+  return lookup(hazard, level, lng, lat, county.geoid)
 }
 
-/** The regions at a point, for a panel showing `level`. A county is found in
- * its state's file, a tract or block in its county's. */
-export const lookupGeographies = async (
+/** The county, tract and block at `target`, at any zoom. */
+export const lookupDownloadGeographies = async (
   hazard: HazardConfig,
-  lng: number,
-  lat: number,
-  zoom: number,
-  level: GeographyKey,
-): Promise<ActiveGeographies> => {
-  if (!hazard.vector.regions) return NONE
-  const wanted = levelsFor(level).filter((l) => zoom >= GEOGRAPHY_MIN_ZOOM[l])
-  const out: ActiveGeographies = { ...NONE }
-  const nationGeography = nationOf(hazard)
-  if (wanted.includes('state'))
-    out.state = await lookup(hazard, 'state', lng, lat)
-  if (wanted.includes('county')) {
-    const state = await lookup(hazard, 'state', lng, lat)
-    const stateGeoid = state?.geoid
-    out.county = stateGeoid
-      ? await lookup(hazard, 'county', lng, lat, stateGeoid)
-      : null
-    const countyGeoid = out.county?.geoid
-    for (const l of wanted.filter(
-      (l) => l === 'censusTract' || l === 'censusBlock',
-    ))
-      out[l] = countyGeoid
-        ? await lookup(hazard, l, lng, lat, countyGeoid)
-        : null
+  target: GeographyTarget,
+): Promise<DownloadGeographies> => {
+  if (!hazard.vector.regions) return NO_DOWNLOAD_GEOGRAPHIES
+  if (target.kind === 'id') {
+    const [county, censusTract, censusBlock] = await Promise.all(
+      DOWNLOAD_LEVELS.map((level) => lookupGeography(hazard, level, target)),
+    )
+    return { county, censusTract, censusBlock }
   }
-  out.nation = await nationGeography
-  return out
+  const { lng, lat } = target
+  const county = await countyAt(hazard, lng, lat)
+  if (!county) return NO_DOWNLOAD_GEOGRAPHIES
+  const [censusTract, censusBlock] = await Promise.all([
+    lookup(hazard, 'censusTract', lng, lat, county.geoid),
+    lookup(hazard, 'censusBlock', lng, lat, county.geoid),
+  ])
+  return { county, censusTract, censusBlock }
 }

@@ -3,6 +3,8 @@ export type BinFragOptions = {
   categorical?: boolean
   // color along the ramp between the first and last boundary rather than in bins
   continuous?: boolean
+  // with continuous, positions values along the ramp by their logarithm
+  log?: boolean
   colormapLength?: number
 }
 
@@ -16,6 +18,7 @@ export const buildBinFrag = (
   {
     categorical = false,
     continuous = false,
+    log = false,
     colormapLength = 0,
   }: BinFragOptions = {},
 ): string => {
@@ -25,12 +28,16 @@ export const buildBinFrag = (
   if (continuous) {
     const [lo, hi] = [boundaries[0], boundaries[boundaries.length - 1]]
     const n = colormapLength
+    // log(0) is undefined, so zero (no data) is left unpainted on a log scale
+    const position = log
+      ? `(log(value) - ${Math.log(lo).toFixed(6)}) / ${(Math.log(hi) - Math.log(lo)).toFixed(6)}`
+      : `(value - ${lo.toFixed(6)}) / ${(hi - lo).toFixed(6)}`
     return `
       float value = ${valueExpression};
-      if (isnan(value)) {
+      if (isnan(value)${log ? ' || value <= 0.0' : ''}) {
         discard;
       }
-      float t = clamp((value - ${lo.toFixed(6)}) / ${(hi - lo).toFixed(6)}, 0.0, 1.0);
+      float t = clamp(${position}, 0.0, 1.0);
       // skip the leading no-data swatch and land on sample centers
       float coord = (1.5 + t * ${(n - 2).toFixed(1)}) / ${n.toFixed(1)};
       vec4 c = texture(colormap, vec2(coord, 0.5));

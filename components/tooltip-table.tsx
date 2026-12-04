@@ -27,7 +27,7 @@ const TableCell = ({
   unit?: string
   toFixed?: number
   tooltipId: string
-  'aria-label': string
+  'aria-label'?: string
 }) => {
   return (
     <Box sx={{ position: 'relative', mb: '2px' }}>
@@ -46,13 +46,15 @@ const TableCell = ({
             sx={{ flexShrink: 0 }}
           />
         </Box>
-        <Tooltip
-          expanded={expanded}
-          setExpanded={setExpanded}
-          aria-label={ariaLabel}
-          aria-controls={expanded ? tooltipId : undefined}
-          sx={{ mb: '-4px' }}
-        />
+        {ariaLabel && (
+          <Tooltip
+            expanded={expanded}
+            setExpanded={setExpanded}
+            aria-label={ariaLabel}
+            aria-controls={expanded ? tooltipId : undefined}
+            sx={{ mb: '-4px' }}
+          />
+        )}
       </Flex>
       {operator && (
         <Box
@@ -72,12 +74,9 @@ const TableCell = ({
 }
 
 export const tableSx = {
+  // body font and size, from the section's description variant
   tableHead: {
-    fontSize: [1, 1, 1, 2],
-    fontFamily: 'mono',
-    letterSpacing: 'mono',
-    textTransform: 'uppercase' as const,
-    color: 'secondary',
+    color: 'primary',
     whiteSpace: 'nowrap',
   },
   row: {
@@ -93,13 +92,13 @@ interface Props<T extends string> {
   values: {
     key: T
     value: number | null
-    aria: string
+    aria?: string
     label: ReactNode
     operator?: string
     unit?: string
     toFixed?: number
   }[]
-  tooltips: Record<T, ReactNode>
+  tooltips?: Record<T, ReactNode>
   tooltipId: string
 }
 
@@ -111,7 +110,7 @@ function TooltipTable<T extends string>({
   const tooltipRef = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState<T | null>(null)
   let tooltip
-  if (expanded) {
+  if (expanded && tooltips) {
     tooltip = tooltips[expanded]
   }
 
@@ -154,7 +153,7 @@ function TooltipTable<T extends string>({
               setExpanded={(value: boolean) => setExpanded(value ? key : null)}
               value={value}
               tooltipId={tooltipId}
-              aria-label={aria}
+              aria-label={tooltips ? aria : undefined}
               {...rest}
             />
           </Column>

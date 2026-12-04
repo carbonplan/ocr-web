@@ -65,8 +65,13 @@ export function getContinuousColor(
   colormap: string[],
   [lo, hi]: [number, number],
   value: number,
+  scale: 'linear' | 'log' = 'linear',
 ): string {
-  const t = Math.min(1, Math.max(0, (value - lo) / (hi - lo)))
+  const position =
+    scale === 'log'
+      ? (Math.log(value) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))
+      : (value - lo) / (hi - lo)
+  const t = Math.min(1, Math.max(0, position))
   return colormap[Math.round(1 + t * (colormap.length - 2))]
 }
 

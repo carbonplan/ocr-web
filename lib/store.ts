@@ -9,16 +9,11 @@ import {
   Building,
   BuildingProperties,
   Coordinates,
-  Geography,
   GeographyKey,
+  GeographyTarget,
 } from '../types/location'
 import { LAYERS } from './config'
-import {
-  binBoundariesFromMetadata,
-  loadHazardBins,
-  lookupGeographies,
-  lookupGeographiesById,
-} from './region-lookup'
+import { binBoundariesFromMetadata, loadHazardBins } from './region-lookup'
 import {
   DEFAULT_HAZARD,
   RISKS,
@@ -52,28 +47,6 @@ export type BuildingQueryState =
       // a point's store values, by building column, in store units
       values?: BuildingProperties
     }
-
-// Region lookups resolve out of order; only the latest one is applied.
-let geographyQuery = 0
-// The last region query, run again when the panel level or the hazard changes.
-let lastGeographyQuery:
-  | { kind: 'point'; lng: number; lat: number }
-  | { kind: 'id'; geoid: string }
-  | null = null
-
-const NO_GEOGRAPHIES = {
-  county: null,
-  censusTract: null,
-  censusBlock: null,
-  state: null,
-  nation: null,
-}
-
-const repeatGeographyQuery = (get: () => Store) => {
-  const last = lastGeographyQuery
-  if (last?.kind === 'point') get().queryGeographiesAtPoint(last.lng, last.lat)
-  if (last?.kind === 'id') get().queryGeographiesById(last.geoid)
-}
 
 export type HistoricEventsState =
   | { status: 'idle' | 'loading' | 'error' }
@@ -163,26 +136,18 @@ type Store = {
   // selectedBuilding
   selectedArea: Coordinates | null
   setSelectedArea: (area: Coordinates | null) => void
-  activeGeographies: {
-    county: Geography | null
-    censusTract: Geography | null
-    censusBlock: Geography | null
-    state: Geography | null
-    nation: Geography | null
-  }
-  setActiveGeographies: (activeGeographies: {
-    county: Geography | null
-    censusTract: Geography | null
-    censusBlock: Geography | null
-    state: Geography | null
-    nation: Geography | null
-  }) => void
-  selectedGeographyLevel: GeographyKey
-  setSelectedGeographyLevel: (level: GeographyKey) => void
-  hasManuallySelectedGeography: boolean
-  setHasManuallySelectedGeography: (value: boolean) => void
-  showGeographyHighlight: boolean
-  setShowGeographyHighlight: (show: boolean) => void
+  // where the region panel describes: the selection, or else the map center;
+  // 'pending' while a selected building's block GEOID is read
+  geographyTarget: GeographyTarget | 'pending' | null
+  setGeographyTarget: (target: GeographyTarget | 'pending' | null) => void
+  // the selection alone, whose regions the downloads offer
+  selectionTarget: GeographyTarget | 'pending' | null
+  setSelectionTarget: (target: GeographyTarget | 'pending' | null) => void
+  // the region outlined on the map
+  geographyHighlight: { level: GeographyKey; geoid: string } | null
+  setGeographyHighlight: (
+    highlight: { level: GeographyKey; geoid: string } | null,
+  ) => void
   timePeriod: 'current' | 'future'
   setTimePeriod: (timePeriod: 'current' | 'future') => void
   hazard: HazardId
@@ -230,18 +195,16 @@ type Store = {
   setReverseGeocodeLoading: (reverseGeocodeLoading: boolean) => void
   advancedMode: boolean
   toggleAdvancedMode: () => void
-  queryGeographiesAtPoint: (lng: number, lat: number) => void
-  queryGeographiesById: (blockGeoid: string) => void
-  cancelGeographyQueries: () => void
-  // a region lookup is under way; the panel shows a spinner rather than "no data"
-  geographiesLoading: boolean
-  setGeographiesLoading: (loading: boolean) => void
   clearSelections: () => void
 }
 
 export const useStore = create<Store>((set, get) => ({
   map: null,
-  setMap: (map) => set({ map }),
+  setMap: (map) => {
+    set({ map })
+    // the initial hazard's bins; later hazards sync in setHazard
+    if (map) syncHazardBins(get().hazard, set, get)
+  },
   selectedLocation: null,
   setSelectedLocation: (location) => set({ selectedLocation: location }),
   satellite: false,
@@ -252,29 +215,12 @@ export const useStore = create<Store>((set, get) => ({
   selectedArea: null,
   setSelectedArea: (area) =>
     set({ selectedArea: area, selectedBuilding: null }),
-  activeGeographies: {
-    county: null,
-    censusTract: null,
-    censusBlock: null,
-    state: null,
-    nation: null,
-  },
-  setActiveGeographies: ({ county, censusTract, censusBlock, state, nation }) =>
-    set({
-      activeGeographies: { county, censusTract, censusBlock, state, nation },
-    }),
-  selectedGeographyLevel: 'nation',
-  setSelectedGeographyLevel: (level) => {
-    if (get().selectedGeographyLevel === level) return
-    set({ selectedGeographyLevel: level })
-    // lookups read only the level shown, so a new level is looked up again
-    repeatGeographyQuery(get)
-  },
-  hasManuallySelectedGeography: false,
-  setHasManuallySelectedGeography: (value) =>
-    set({ hasManuallySelectedGeography: value }),
-  showGeographyHighlight: false,
-  setShowGeographyHighlight: (show) => set({ showGeographyHighlight: show }),
+  geographyTarget: null,
+  setGeographyTarget: (geographyTarget) => set({ geographyTarget }),
+  selectionTarget: null,
+  setSelectionTarget: (selectionTarget) => set({ selectionTarget }),
+  geographyHighlight: null,
+  setGeographyHighlight: (geographyHighlight) => set({ geographyHighlight }),
   timePeriod: 'current',
   setTimePeriod: (timePeriod) => set({ timePeriod }),
   hazard: DEFAULT_HAZARD,
@@ -302,8 +248,6 @@ export const useStore = create<Store>((set, get) => ({
     })
     syncHazardUrl(get)
     syncHazardBins(hazard, set, get)
-    // each hazard summarizes its own region files
-    repeatGeographyQuery(get)
   },
   futureWindow: 'fut1',
   setFutureWindow: (futureWindow) => {
@@ -362,62 +306,6 @@ export const useStore = create<Store>((set, get) => ({
   advancedMode: process.env.NEXT_PUBLIC_ADVANCED_MODE === 'true',
   toggleAdvancedMode: () =>
     set((state) => ({ advancedMode: !state.advancedMode })),
-  queryGeographiesAtPoint: async (lng: number, lat: number) => {
-    const { hazard, map, riskConfig, selectedGeographyLevel } = get()
-    if (!map) return
-    syncHazardBins(hazard, set, get)
-    const query = ++geographyQuery
-    lastGeographyQuery = { kind: 'point', lng, lat }
-    set({ geographiesLoading: true })
-    try {
-      const activeGeographies = await lookupGeographies(
-        riskConfig,
-        lng,
-        lat,
-        map.getZoom(),
-        selectedGeographyLevel,
-      )
-      if (query === geographyQuery)
-        set({ activeGeographies, geographiesLoading: false })
-    } catch (error) {
-      console.error('Region lookup failed:', error)
-      // show no regions rather than the last location's
-      if (query === geographyQuery)
-        set({ activeGeographies: NO_GEOGRAPHIES, geographiesLoading: false })
-    }
-  },
-  queryGeographiesById: async (blockGeoid: string) => {
-    const { hazard, map, riskConfig, selectedGeographyLevel } = get()
-    if (!map) return
-    syncHazardBins(hazard, set, get)
-    const query = ++geographyQuery
-    lastGeographyQuery = { kind: 'id', geoid: blockGeoid }
-    set({ geographiesLoading: true })
-    try {
-      const activeGeographies = await lookupGeographiesById(
-        riskConfig,
-        blockGeoid,
-        map.getZoom(),
-        selectedGeographyLevel,
-      )
-      if (query === geographyQuery)
-        set({ activeGeographies, geographiesLoading: false })
-    } catch (error) {
-      console.error('Region lookup failed:', error)
-      if (query === geographyQuery)
-        set({ activeGeographies: NO_GEOGRAPHIES, geographiesLoading: false })
-    }
-  },
-  // as when another building is selected: lookups in flight no longer apply,
-  // and the regions shown belong to the last selection, so they are cleared
-  cancelGeographyQueries: () => {
-    geographyQuery++
-    // the selection's own lookup follows; a level change meanwhile has nothing to repeat
-    lastGeographyQuery = null
-    set({ activeGeographies: NO_GEOGRAPHIES, geographiesLoading: true })
-  },
-  geographiesLoading: false,
-  setGeographiesLoading: (geographiesLoading) => set({ geographiesLoading }),
   clearSelections: () => {
     set({
       selectedLocation: null,
@@ -427,17 +315,10 @@ export const useStore = create<Store>((set, get) => ({
       historicEvents: { status: 'idle' },
       hoveredEventId: null,
       selectedEventId: null,
-      activeGeographies: {
-        county: null,
-        censusTract: null,
-        censusBlock: null,
-        state: null,
-        nation: null,
-      },
-      showGeographyHighlight: false,
+      selectionTarget: null,
     })
     clearSelectedBuildingUrl()
-    const { map, queryGeographiesAtPoint } = get()
+    const { map } = get()
     if (map) {
       map.removeFeatureState({
         source: LAYERS.buildings.sourceId,
@@ -450,7 +331,9 @@ export const useStore = create<Store>((set, get) => ({
         lng: center.lng,
         zoom: zoom,
       })
-      queryGeographiesAtPoint(center.lng, center.lat)
+      set({
+        geographyTarget: { kind: 'point', lng: center.lng, lat: center.lat },
+      })
     }
   },
 }))

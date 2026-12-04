@@ -5,7 +5,12 @@ import {
 } from '@carbonplan/components'
 import { format } from 'd3-format'
 import { useStore } from '@/lib/store'
-import { useEventSelection, eventRowSx } from '@/hooks/useEventSelection'
+import {
+  useEventSelection,
+  eventRowSx,
+  EVENT_META,
+  META_SEPARATOR as SEP,
+} from '@/hooks/useEventSelection'
 import { unionBBox, type BBox } from '@/lib/historic-events/vector-tiles'
 import { NEAR_KM } from '@/lib/historic-events/flood-reports'
 import { SATELLITE_NEAR_KM } from '@/lib/historic-events/flood-satellite'
@@ -85,12 +90,12 @@ const satelliteLine = (event: FloodEvent) => {
   const window =
     nearest.began.slice(0, 7) === nearest.ended.slice(0, 7)
       ? ''
-      : ` · ${formatMonth(nearest.began)} to ${formatMonth(nearest.ended)}`
+      : `${SEP}${formatMonth(nearest.began)} to ${formatMonth(nearest.ended)}`
   return `${
     nearest.distanceKm === 0
       ? 'Water mapped at this location'
       : `Water mapped ${Math.round(nearest.distanceKm * 1000)} m away`
-  }${nearest.cause ? ` · ${nearest.cause}` : ''}${window}`
+  }${nearest.cause ? `${SEP}${nearest.cause}` : ''}${window}`
 }
 
 const noaaLine = (event: FloodEvent) => {
@@ -98,11 +103,11 @@ const noaaLine = (event: FloodEvent) => {
   const nearest = Math.min(...event.reports.map((r) => r.distanceKm))
   if (event.reports.length === 1) {
     const [report] = event.reports
-    return `${report.type} · ${formatKm(nearest)}${
-      report.location ? ` · ${report.location}` : ''
+    return `${report.type}${SEP}${formatKm(nearest)}${
+      report.location ? `${SEP}${report.location}` : ''
     }`
   }
-  return `${event.reports.length} reports · nearest ${formatKm(nearest)}`
+  return `${event.reports.length} reports${SEP}nearest ${formatKm(nearest)}`
 }
 
 const newsLine = (event: FloodEvent) => {
@@ -171,7 +176,7 @@ const HistoricFloods = () => {
           }}
         >
           <Box sx={tableSx.tableHead}>Date</Box>
-          <Box sx={tableSx.tableHead}>damage</Box>
+          {floodSource === 'noaa' && <Box sx={tableSx.tableHead}>damage</Box>}
         </Flex>
         {!hasSelection && (
           <Box sx={{ mt: 2, color: 'secondary' }}>
@@ -192,13 +197,13 @@ const HistoricFloods = () => {
           <Box sx={{ mt: 2, color: 'secondary' }}>
             No {floodSource === 'noaa' ? 'NOAA' : floodSource} record of a flood
             near this location. Map another source to see the{' '}
-            {events.length === 1 ? 'one' : events.length}{' '}
-            {events.length > 1 ? 'floods' : 'flood'} recorded here.
+            {events.length === 1 ? 'flood' : 'floods'} recorded here.
           </Box>
         )}
 
         {visible.map((event) => {
-          const damage = reportedDamage(event)
+          const isNoaa = floodSource === 'noaa'
+          const damage = isNoaa ? reportedDamage(event) : null
           return (
             <Box
               key={event.id}
@@ -217,16 +222,18 @@ const HistoricFloods = () => {
                 }}
               >
                 <Box sx={tableSx.tableHead}>{formatDate(event.date)}</Box>
-                <ValueBadge
-                  value={damage ? formatDollars(damage) : null}
-                  unit='$'
-                  sx={{
-                    flexShrink: 0,
-                    ...(damage === null && { color: 'secondary' }),
-                  }}
-                />
+                <Box
+                  aria-hidden={!isNoaa}
+                  sx={{ visibility: isNoaa ? 'visible' : 'hidden' }}
+                >
+                  <ValueBadge
+                    value={damage ? formatDollars(damage) : null}
+                    unit='$'
+                    sx={{ flexShrink: 0 }}
+                  />
+                </Box>
               </Flex>
-              <Box sx={{ mt: 1, fontFamily: 'faux', letterSpacing: 'faux' }}>
+              <Box className={EVENT_META} sx={{ mt: 1 }}>
                 {LINES[floodSource](event)}
               </Box>
             </Box>

@@ -64,11 +64,21 @@ export const useEventSelection = () => {
   return { rowProps, isActive }
 }
 
-// row styles shared by the historic event lists: hovering or selecting an
-// event changes only its text color
+// class for an event row's supporting metadata (as opposed to its identifier)
+export const EVENT_META = 'event-meta'
+
+// separates an event's identifier from its metadata, and metadata items
+export const META_SEPARATOR = ' · '
+
+// row styles shared by the historic event lists: the identifier reads in
+// primary, and hovering or selecting an event brings its metadata up from
+// secondary to primary
 export const eventRowSx = (active: boolean) => ({
   cursor: 'pointer',
-  color: active ? 'primary' : 'secondary',
-  transition: 'color 0.15s',
-  '&:hover': { color: 'primary' },
+  color: 'primary',
+  [`& .${EVENT_META}`]: {
+    color: active ? 'primary' : 'secondary',
+    transition: 'color 0.15s',
+  },
+  [`&:hover .${EVENT_META}`]: { color: 'primary' },
 })

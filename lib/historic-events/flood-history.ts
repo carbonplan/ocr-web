@@ -5,13 +5,11 @@ import {
 } from './flood-satellite'
 import { queryNewsFloodsNearPoint, type NewsFlood } from './flood-news'
 
-// Flood records near a point from the three sources, grouped into events.
-// NOAA reports group by the NWS episode, one storm system. Satellite and news
-// records join the episode whose dates they fall in (within GROUP_DAYS of its
-// start, through the end of its reports), and the rest group among themselves
-// by date: a record joins the event before it when it starts within
-// GROUP_DAYS of a member's start, or before a member's end when that member
-// lasted no longer than MAX_WINDOW_DAYS.
+// Flood records near a point, grouped into events within each source. NOAA
+// reports group by the NWS episode, one storm system. Satellite and news
+// records group by date: a record joins the event before it when it starts
+// within GROUP_DAYS of a member's start, or before a member's end when that
+// member lasted no longer than MAX_WINDOW_DAYS.
 
 export type FloodSource = 'satellite' | 'noaa' | 'news'
 
@@ -72,12 +70,8 @@ const add = (event: FloodEvent, record: Dated) => {
   else event.news.push(record.item)
 }
 
-export const groupFloodEvents = (
-  satellite: SatelliteFlood[],
-  reports: FloodAtPoint[],
-  news: NewsFlood[],
-): FloodEvent[] => {
-  const episodes = new Map<string, { event: FloodEvent; joinUntil: number }>()
+// NOAA reports, one event per episode
+const groupReports = (reports: FloodAtPoint[]): FloodEvent[] => {
   const byEpisode = new Map<string, Dated[]>()
   for (const item of reports) {
     const record: Dated = {
@@ -89,53 +83,22 @@ export const groupFloodEvents = (
     const key = String(item.episodeId ?? `report-${item.id}`)
     byEpisode.set(key, [...(byEpisode.get(key) ?? []), record])
   }
-  for (const [key, records] of byEpisode) {
-    const start = Math.min(...records.map((r) => r.start))
-    const event = newEvent(`noaa-${key}`, start)
+  return [...byEpisode].map(([key, records]) => {
+    const event = newEvent(
+      `noaa-${key}`,
+      Math.min(...records.map((r) => r.start)),
+    )
     records.forEach((r) => add(event, r))
-    episodes.set(key, {
-      event,
-      joinUntil: Math.max(...records.map((r) => r.joinUntil)),
-    })
-  }
+    return event
+  })
+}
 
-  const others: Dated[] = []
-  for (const record of [
-    ...satellite.map(
-      (item): Dated => ({
-        ...dated(item.began, item.ended),
-        source: 'satellite',
-        item,
-      }),
-    ),
-    ...news.map(
-      (item): Dated => ({
-        ...dated(item.startDate, item.endDate),
-        source: 'news',
-        item,
-      }),
-    ),
-  ]) {
-    if (!Number.isFinite(record.start)) continue
-    let match: FloodEvent | null = null
-    let gap = Infinity
-    for (const { event, joinUntil } of episodes.values()) {
-      const episodeStart = toTime(event.date)
-      if (record.start < episodeStart - GROUP_DAYS * DAY_MS) continue
-      if (record.start > joinUntil) continue
-      const d = Math.abs(record.start - episodeStart)
-      if (d < gap) {
-        match = event
-        gap = d
-      }
-    }
-    if (match) add(match, record)
-    else others.push(record)
-  }
-
-  const events = [...episodes.values()].map(({ event }) => event)
+// satellite or news records, chained by date
+const groupByDate = (records: Dated[]): FloodEvent[] => {
+  const events: FloodEvent[] = []
   let joinUntil = -Infinity
-  for (const record of others.sort((a, b) => a.start - b.start)) {
+  const valid = records.filter((r) => Number.isFinite(r.start))
+  for (const record of valid.sort((a, b) => a.start - b.start)) {
     if (record.start > joinUntil) {
       const event = newEvent('', record.start)
       event.id = `flood-${event.date}-${record.source}`
@@ -146,8 +109,35 @@ export const groupFloodEvents = (
     }
     add(events[events.length - 1], record)
   }
-  return events.sort((a, b) => b.date.localeCompare(a.date))
+  return events
 }
+
+export const groupFloodEvents = (
+  satellite: SatelliteFlood[],
+  reports: FloodAtPoint[],
+  news: NewsFlood[],
+): FloodEvent[] =>
+  [
+    ...groupReports(reports),
+    ...groupByDate(
+      satellite.map(
+        (item): Dated => ({
+          ...dated(item.began, item.ended),
+          source: 'satellite',
+          item,
+        }),
+      ),
+    ),
+    ...groupByDate(
+      news.map(
+        (item): Dated => ({
+          ...dated(item.startDate, item.endDate),
+          source: 'news',
+          item,
+        }),
+      ),
+    ),
+  ].sort((a, b) => b.date.localeCompare(a.date))
 
 // flood events near the point, most recent first
 export const queryFloodHistory = async (

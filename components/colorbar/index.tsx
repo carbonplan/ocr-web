@@ -253,6 +253,7 @@ const Colorbar = ({ sx }: { sx?: ThemeUIStyleObject }) => {
       activeLayer.binBoundaries[0],
       activeLayer.binBoundaries[activeLayer.binBoundaries.length - 1],
     ]
+    const ticks = activeLayer.ticks ?? bounds
     content = (
       <Flex sx={{ flexDirection: 'column' }}>
         <ColorbarBase
@@ -265,12 +266,13 @@ const Colorbar = ({ sx }: { sx?: ThemeUIStyleObject }) => {
           <Chart
             x={bounds}
             y={[0, 0]}
+            logx={activeLayer.scale === 'log'}
             padding={{ left: 0, right: 0, bottom: CONTINUOUS_TICKS_HEIGHT }}
           >
-            <Ticks bottom values={bounds} />
+            <Ticks bottom values={ticks} />
             <TickLabels
               bottom
-              values={bounds}
+              values={ticks}
               sx={{
                 // keep the end labels inside the bar
                 ':first-of-type': { transform: 'none' },

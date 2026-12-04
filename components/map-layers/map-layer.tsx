@@ -35,6 +35,7 @@ const MapLayer = ({
             transition: 'color 0.2s',
             fontFamily: 'faux',
             letterSpacing: 'faux',
+            userSelect: 'none',
           }}
         >
           {label}
