@@ -339,6 +339,49 @@ export const prefetchRegions = (hazard: HazardConfig) => {
   if (hazard.vector.regions) nationOf(hazard).catch(() => undefined)
 }
 
+/** Convert Parquet `bins` metadata edges (raw store units, excluding 0 and ending
+ * with a display cap) into display-unit bin boundaries starting at 0. */
+export const binBoundariesFromMetadata = (
+  rawEdges: unknown,
+  unitScale: number,
+): number[] | null => {
+  if (
+    !Array.isArray(rawEdges) ||
+    rawEdges.length < 2 ||
+    !rawEdges.every(
+      (v): v is number => typeof v === 'number' && Number.isFinite(v),
+    )
+  ) {
+    return null
+  }
+  return [
+    0,
+    ...rawEdges
+      .slice(0, -1)
+      .map((v) => Number((v * unitScale).toPrecision(12))),
+  ]
+}
+
+/** Read the GeoParquet `bins` metadata map from the hazard's cached nation file. */
+export const loadHazardBins = async (
+  hazard: HazardConfig,
+): Promise<Record<string, number[]> | null> => {
+  if (!hazard.vector.regions) return null
+  const target = fileFor(hazard.vector, 'nation')
+  if (!target) return null
+  const file = await openFile('nation', target)
+  const raw = file?.metadata.key_value_metadata?.find(
+    (kv) => kv.key === 'bins',
+  )?.value
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 // GEOID characters that name each level within a 15-digit block GEOID
 const GEOID_LENGTH: Record<Exclude<GeographyKey, 'nation'>, number> = {
   state: 2,

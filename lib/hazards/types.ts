@@ -66,7 +66,9 @@ export type HazardMapLayer = {
   // 'events' draws a vector overlay of historic events in place of the raster
   kind?: 'raster' | 'events'
   // one per time period when the quantity is stored per climate (e.g. bp_2011, bp_2047)
-  variable?: string | Partial<Record<ScenarioKey, string>>
+  variable?:
+    | string
+    | { current?: string; future?: string | Record<FutureWindow, string> }
   // values are multiplied by unitScale into this unit
   unit: string
   unitScale: number
@@ -121,6 +123,8 @@ export type HazardConfig = {
   // bin edges are in display units; unitScale converts raw store values into
   // them (e.g. fraction/yr -> %)
   binBoundaries: number[]
+  // omit score 0 from the score bar, legend, and histograms when zero never occurs
+  hideZeroScore?: boolean
   unitScale: number
   // 'attributes': buildings colored from the tiles' dataset variables;
   // 'query': buildings transparent, values read from the zarr at their centroid

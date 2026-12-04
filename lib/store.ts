@@ -13,6 +13,7 @@ import {
   GeographyTarget,
 } from '../types/location'
 import { LAYERS } from './config'
+import { binBoundariesFromMetadata, loadHazardBins } from './region-lookup'
 import {
   DEFAULT_HAZARD,
   RISKS,
@@ -60,6 +61,66 @@ export type HistoricEventsState =
 const syncHazardUrl = (get: () => Store) => {
   const { hazard, futureWindow, mapLayer } = get()
   updateHazardUrl(hazard, futureWindow, mapLayer)
+}
+
+const sameBins = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((v, i) => v === b[i])
+
+const resolvedHazardBins: Partial<Record<HazardId, number[]>> = {}
+
+const withRiskBinBoundaries = (
+  config: HazardConfig,
+  binBoundaries: number[],
+): HazardConfig => ({
+  ...config,
+  binBoundaries,
+  mapLayers: config.mapLayers?.map((layer) =>
+    !layer.variable && layer.kind !== 'events'
+      ? { ...layer, binBoundaries }
+      : layer,
+  ),
+})
+
+const configWithResolvedBins = (hazard: HazardId): HazardConfig => {
+  const base = RISKS[hazard]
+  const resolved = resolvedHazardBins[hazard]
+  return resolved ? withRiskBinBoundaries(base, resolved) : base
+}
+
+const syncHazardBins = (
+  hazard: HazardId,
+  set: (partial: Partial<Store>) => void,
+  get: () => Store,
+) => {
+  if (resolvedHazardBins[hazard]) return
+  const base = RISKS[hazard]
+  loadHazardBins(base)
+    .then((allBins) => {
+      if (!allBins) return
+      const variable = base.datasets.current.variable
+      const bins = binBoundariesFromMetadata(allBins[variable], base.unitScale)
+      if (!bins) return
+      resolvedHazardBins[hazard] = bins
+      if (get().hazard !== hazard) return
+      const { riskConfig, mapLayer } = get()
+      if (sameBins(riskConfig.binBoundaries, bins)) return
+      const nextConfig = withRiskBinBoundaries(riskConfig, bins)
+      const activeLayer = getMapLayer(nextConfig, mapLayer)
+      const showsRiskQuantity =
+        !activeLayer?.variable && activeLayer?.kind !== 'events'
+      set({
+        riskConfig: nextConfig,
+        ...(showsRiskQuantity
+          ? {
+              colorLimits: {
+                bounds: [bins[0], bins[bins.length - 1]],
+                binBoundaries: [...bins],
+              },
+            }
+          : {}),
+      })
+    })
+    .catch(() => undefined)
 }
 
 type Store = {
@@ -139,7 +200,11 @@ type Store = {
 
 export const useStore = create<Store>((set, get) => ({
   map: null,
-  setMap: (map) => set({ map }),
+  setMap: (map) => {
+    set({ map })
+    // the initial hazard's bins; later hazards sync in setHazard
+    if (map) syncHazardBins(get().hazard, set, get)
+  },
   selectedLocation: null,
   setSelectedLocation: (location) => set({ selectedLocation: location }),
   satellite: false,
@@ -161,7 +226,7 @@ export const useStore = create<Store>((set, get) => ({
   hazard: DEFAULT_HAZARD,
   setHazard: (hazard) => {
     if (hazard === get().hazard) return
-    const config = RISKS[hazard]
+    const config = configWithResolvedBins(hazard)
     set({
       hazard,
       timePeriod: config.datasets[get().timePeriod]
@@ -182,6 +247,7 @@ export const useStore = create<Store>((set, get) => ({
       selectedEventId: null,
     })
     syncHazardUrl(get)
+    syncHazardBins(hazard, set, get)
   },
   futureWindow: 'fut1',
   setFutureWindow: (futureWindow) => {

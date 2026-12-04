@@ -57,6 +57,8 @@ const Buildings = () => {
     ]
     const wrap = (expr: ExpressionSpecification) => [
       'case',
+      ['!', ['has', riskAttribute]],
+      'transparent',
       ['==', riskPercentExpression, 0],
       colormap[0],
       expr,

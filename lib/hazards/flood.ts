@@ -2,9 +2,11 @@ import { OCR_BUCKET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import { HISTORIC_FLOODS_LAYER_ID } from '@/lib/historic-events'
 
-// the full CONUS refit run (ocr-multi-hazard FDP stages), not yet promoted to
-// output/flood
-const VERSION = 'v0.0.0-fdp-conus'
+const VERSION = 'v2.0.0'
+
+// Default score bins (percent) fit on CONUS buildings; also synced from the
+// GeoParquet `bins` metadata when region files load.
+const FLOOD_BINS = [0, 36, 45, 52, 58, 64, 70, 76, 85, 99]
 
 // Store order of the `driver` dimension and of dominant_driver's classes.
 export const FDP_DRIVERS = [
@@ -25,7 +27,7 @@ const DRIVER_INDICES = FDP_DRIVERS.map((_, i) => i)
 
 const OUTPUT =
   process.env.NEXT_PUBLIC_FLOOD_OUTPUT_URL ??
-  `${OCR_BUCKET_URL}/scratch/shane/flood/${VERSION}`
+  `${OCR_BUCKET_URL}/output/flood/${VERSION}`
 
 const flood: HazardConfig = {
   id: 'flood',
@@ -36,8 +38,8 @@ const flood: HazardConfig = {
   climateTooltip:
     'Current estimates are from models trained on flood damage events reported between 2006 and 2025, one per HUC-2 watershed across the contiguous U.S.',
   colormap: 'blues',
-  // placeholder decile score bins until flood scoring is calibrated
-  binBoundaries: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+  binBoundaries: FLOOD_BINS,
+  hideZeroScore: true,
   // fdp is stored as a probability in [0, 1]
   unitScale: 100,
   buildingsMode: 'attributes',
@@ -70,7 +72,7 @@ const flood: HazardConfig = {
       id: 'fdp',
       unit: '%',
       unitScale: 100,
-      binBoundaries: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+      binBoundaries: FLOOD_BINS,
     },
     {
       id: 'fdp_se',

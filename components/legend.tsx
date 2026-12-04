@@ -11,6 +11,9 @@ const Legend = () => {
   const colorLimits = useStore((state) => state.colorLimits)
   const setColorLimits = useStore((state) => state.setColorLimits)
   const advancedMode = useStore((state) => state.advancedMode)
+  const hideZeroScore = useStore((state) =>
+    Boolean(state.riskConfig.hideZeroScore),
+  )
   const baseColormap = useColormap()
   const [boundariesInput, setBoundariesInput] = useState(
     colorLimits.binBoundaries.join(', '),
@@ -91,20 +94,22 @@ const Legend = () => {
           height: '16px',
         }}
       >
-        <Box
-          sx={{
-            width: '2%',
-            height: ['10px', '100%', '100%', '100%'],
-            bg: 'muted',
-            mt: '1px',
-            border: '1px solid',
-            borderColor: 'hinted',
-            borderRight: 'none',
-          }}
-        />
-        <Box sx={{ width: '98%', height: '100%' }}>
+        {!hideZeroScore && (
+          <Box
+            sx={{
+              width: '2%',
+              height: ['10px', '100%', '100%', '100%'],
+              bg: 'muted',
+              mt: '1px',
+              border: '1px solid',
+              borderColor: 'hinted',
+              borderRight: 'none',
+            }}
+          />
+        )}
+        <Box sx={{ width: hideZeroScore ? '100%' : '98%', height: '100%' }}>
           <Colorbar
-            colormap={baseColormap}
+            colormap={hideZeroScore ? baseColormap.slice(1) : baseColormap}
             discrete
             horizontal
             width={'100%'}
