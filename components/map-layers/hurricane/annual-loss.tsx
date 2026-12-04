@@ -33,7 +33,7 @@ const AnnualLoss = () => {
           <>
             {' '}
             from {format('.2~f')(envelope[0])} to {format('.2~f')(envelope[1])}
-            %.,
+            %.
           </>
         ) : (
           '.'

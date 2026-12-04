@@ -1,18 +1,9 @@
-import { openGrid, readCell, readCoordinate } from './zarr-point'
+import { queryStorePoint, readPointLayers } from './store-point'
+import type { StoreRef } from './zarr-point'
 
-// Point reader for the CHAZ v2 stores, which carry every band the wind detail
-// panel shows, at the native ~9 km grid.
-
-const VARS_2D = [
-  'ead',
-  'ead_lower',
-  'ead_upper',
-  'rp_exceed_33',
-  'rp_exceed_50',
-] as const
-const VARS_3D = ['damage_fraction', 'wind_speed'] as const
-// GCM min/max envelope, carried only by the median (future) stores
-const VARS_3D_BOUNDS = ['wind_speed_lower', 'wind_speed_upper'] as const
+// Point reader for the hurricane store's `point` group, which packs every
+// period's scalars, return-level curves, and GCM wind bounds into one
+// (layer, lat, lon) array so a click reads a single chunk.
 
 export type ChazPointData = {
   // fractions per year (multiply by unitScale for display)
@@ -26,46 +17,69 @@ export type ChazPointData = {
   returnPeriods: number[]
   damageFraction: (number | null)[]
   windSpeed: (number | null)[]
-  // min/max across the GCM members; null when the store has no member spread
+  // min/max across the GCM members; null when the period has no member spread
   windSpeedLower: (number | null)[] | null
   windSpeedUpper: (number | null)[] | null
 }
 
-// null when the point falls outside the grid
+// null when the point falls outside the grid or has no values for `period`
 export const queryChazPoint = async (
-  source: string,
+  ref: StoreRef,
+  period: string,
   lngLat: [number, number],
 ): Promise<ChazPointData | null> => {
-  const ref = { source }
-  const grid = await openGrid(ref)
-  const cell = grid.locate(lngLat)
-  if (!cell) return null
-  const read = (name: string) => readCell(ref, `${grid.asset}/${name}`, cell)
+  const layers = await readPointLayers(ref)
+  if (!layers) return null
 
-  const [scalars, curves, bounds, returnPeriods] = await Promise.all([
-    Promise.all(VARS_2D.map(read)),
-    Promise.all(VARS_3D.map(read)),
-    Promise.all(VARS_3D_BOUNDS.map(read)),
-    readCoordinate(ref, `${grid.asset}/return_period`),
+  const windPrefix = `wind_speed_${period}_`
+  const returnPeriods = layers
+    .filter((name) => name.startsWith(windPrefix))
+    .map((name) => Number(name.slice(windPrefix.length)))
+
+  const scalars = [
+    `ead_${period}`,
+    `ead_lower_${period}`,
+    `ead_upper_${period}`,
+    `rp_exceed_33_${period}`,
+    `rp_exceed_50_${period}`,
+  ]
+  const curves = returnPeriods.flatMap((t) => [
+    `damage_fraction_${period}_${t}`,
+    `wind_speed_${period}_${t}`,
   ])
-  const [ead, eadLower, eadUpper, rpExceed33, rpExceed50] = scalars.map(
-    (column) => column?.[0] ?? null,
+  const hasBounds =
+    returnPeriods.length > 0 &&
+    layers.includes(`wind_speed_lower_${period}_${returnPeriods[0]}`)
+  const bounds = hasBounds
+    ? returnPeriods.flatMap((t) => [
+        `wind_speed_lower_${period}_${t}`,
+        `wind_speed_upper_${period}_${t}`,
+      ])
+    : []
+
+  const values = await queryStorePoint(
+    ref,
+    [...scalars, ...curves, ...bounds],
+    lngLat,
   )
-  const [damageFraction, windSpeed] = curves.map((column) => column ?? [])
-  const [windSpeedLower, windSpeedUpper] = bounds.every(Boolean)
-    ? bounds
-    : [null, null]
+  if (Object.values(values).every((v) => v === null)) return null
 
   return {
-    ead,
-    eadLower,
-    eadUpper,
-    rpExceed33,
-    rpExceed50,
+    ead: values[`ead_${period}`],
+    eadLower: values[`ead_lower_${period}`],
+    eadUpper: values[`ead_upper_${period}`],
+    rpExceed33: values[`rp_exceed_33_${period}`],
+    rpExceed50: values[`rp_exceed_50_${period}`],
     returnPeriods,
-    damageFraction,
-    windSpeed,
-    windSpeedLower,
-    windSpeedUpper,
+    damageFraction: returnPeriods.map(
+      (t) => values[`damage_fraction_${period}_${t}`],
+    ),
+    windSpeed: returnPeriods.map((t) => values[`wind_speed_${period}_${t}`]),
+    windSpeedLower: hasBounds
+      ? returnPeriods.map((t) => values[`wind_speed_lower_${period}_${t}`])
+      : null,
+    windSpeedUpper: hasBounds
+      ? returnPeriods.map((t) => values[`wind_speed_upper_${period}_${t}`])
+      : null,
   }
 }

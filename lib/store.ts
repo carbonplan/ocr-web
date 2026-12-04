@@ -13,7 +13,12 @@ import {
   GeographyKey,
 } from '../types/location'
 import { LAYERS } from './config'
-import { lookupGeographies, lookupGeographiesById } from './region-lookup'
+import {
+  binBoundariesFromMetadata,
+  loadHazardBins,
+  lookupGeographies,
+  lookupGeographiesById,
+} from './region-lookup'
 import {
   DEFAULT_HAZARD,
   RISKS,
@@ -83,6 +88,66 @@ export type HistoricEventsState =
 const syncHazardUrl = (get: () => Store) => {
   const { hazard, futureWindow, mapLayer } = get()
   updateHazardUrl(hazard, futureWindow, mapLayer)
+}
+
+const sameBins = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((v, i) => v === b[i])
+
+const resolvedHazardBins: Partial<Record<HazardId, number[]>> = {}
+
+const withRiskBinBoundaries = (
+  config: HazardConfig,
+  binBoundaries: number[],
+): HazardConfig => ({
+  ...config,
+  binBoundaries,
+  mapLayers: config.mapLayers?.map((layer) =>
+    !layer.variable && layer.kind !== 'events'
+      ? { ...layer, binBoundaries }
+      : layer,
+  ),
+})
+
+const configWithResolvedBins = (hazard: HazardId): HazardConfig => {
+  const base = RISKS[hazard]
+  const resolved = resolvedHazardBins[hazard]
+  return resolved ? withRiskBinBoundaries(base, resolved) : base
+}
+
+const syncHazardBins = (
+  hazard: HazardId,
+  set: (partial: Partial<Store>) => void,
+  get: () => Store,
+) => {
+  if (resolvedHazardBins[hazard]) return
+  const base = RISKS[hazard]
+  loadHazardBins(base)
+    .then((allBins) => {
+      if (!allBins) return
+      const variable = base.datasets.current.variable
+      const bins = binBoundariesFromMetadata(allBins[variable], base.unitScale)
+      if (!bins) return
+      resolvedHazardBins[hazard] = bins
+      if (get().hazard !== hazard) return
+      const { riskConfig, mapLayer } = get()
+      if (sameBins(riskConfig.binBoundaries, bins)) return
+      const nextConfig = withRiskBinBoundaries(riskConfig, bins)
+      const activeLayer = getMapLayer(nextConfig, mapLayer)
+      const showsRiskQuantity =
+        !activeLayer?.variable && activeLayer?.kind !== 'events'
+      set({
+        riskConfig: nextConfig,
+        ...(showsRiskQuantity
+          ? {
+              colorLimits: {
+                bounds: [bins[0], bins[bins.length - 1]],
+                binBoundaries: [...bins],
+              },
+            }
+          : {}),
+      })
+    })
+    .catch(() => undefined)
 }
 
 type Store = {
@@ -215,7 +280,7 @@ export const useStore = create<Store>((set, get) => ({
   hazard: DEFAULT_HAZARD,
   setHazard: (hazard) => {
     if (hazard === get().hazard) return
-    const config = RISKS[hazard]
+    const config = configWithResolvedBins(hazard)
     set({
       hazard,
       timePeriod: config.datasets[get().timePeriod]
@@ -236,6 +301,7 @@ export const useStore = create<Store>((set, get) => ({
       selectedEventId: null,
     })
     syncHazardUrl(get)
+    syncHazardBins(hazard, set, get)
     // each hazard summarizes its own region files
     repeatGeographyQuery(get)
   },
@@ -297,8 +363,9 @@ export const useStore = create<Store>((set, get) => ({
   toggleAdvancedMode: () =>
     set((state) => ({ advancedMode: !state.advancedMode })),
   queryGeographiesAtPoint: async (lng: number, lat: number) => {
-    const { map, riskConfig, selectedGeographyLevel } = get()
+    const { hazard, map, riskConfig, selectedGeographyLevel } = get()
     if (!map) return
+    syncHazardBins(hazard, set, get)
     const query = ++geographyQuery
     lastGeographyQuery = { kind: 'point', lng, lat }
     set({ geographiesLoading: true })
@@ -320,8 +387,9 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
   queryGeographiesById: async (blockGeoid: string) => {
-    const { map, riskConfig, selectedGeographyLevel } = get()
+    const { hazard, map, riskConfig, selectedGeographyLevel } = get()
     if (!map) return
+    syncHazardBins(hazard, set, get)
     const query = ++geographyQuery
     lastGeographyQuery = { kind: 'id', geoid: blockGeoid }
     set({ geographiesLoading: true })
