@@ -4,9 +4,12 @@ const DamageProbability = () => {
   return (
     <Flex sx={{ flexDirection: 'column', gap: 3 }}>
       <Box>
-        How closely a location resembles places where flood damage has been
-        reported. Values range from 0 to 100% and are best read as a ranking,
-        not as an annual probability, a flood depth, or a loss.
+        The likelihood that a location sees damage from flash or riverine
+        flooding over a 20-year period, when heavy rainfall or overflowing rivers and streams cause
+        monetary losses, injuries, loss of life, or disruption to the economy.
+        Values range from 0 to 100% and measure how closely a location resembles
+        places where such damage has been reported. They are best read as a
+        ranking, not as an annual probability, a flood depth, or a loss.
       </Box>
       <Box>
         We refit the U.S. Geological Survey’s flood damage model (Collins et al.
