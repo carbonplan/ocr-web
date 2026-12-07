@@ -34,7 +34,7 @@ const flood: HazardConfig = {
   label: 'Flood',
   accentColor: 'blue',
   description:
-    'Flood risk is the modeled probability that a location has suffered flood damage, from a refit of the USGS random-forest model.',
+    'Flood risk represents the likelihood of flash or riverine flood damage over a 20-year period, derived from the USGS FDP model.',
   climateTooltip:
     'Current estimates are from models trained on flood damage events reported between 2006 and 2025, one per HUC-2 watershed across the contiguous U.S.',
   colormap: 'blues',

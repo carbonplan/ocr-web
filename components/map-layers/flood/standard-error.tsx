@@ -67,6 +67,11 @@ const StandardError = ({ point }: { point: FdpPointQuery }) => {
         and errors in the model itself.
       </Box>
       <Box sx={{ mt: 3 }}>
+        Each of the 18 major U.S. watersheds has its own model, so the standard
+        error can change abruptly at watershed boundaries, where neighboring
+        places are scored by different models.
+      </Box>
+      <Box sx={{ mt: 3 }}>
         The flood damage probability at this location is{' '}
         <ValueBadge value={p} toFixed={1} />
         , give or take <ValueBadge value={se} toFixed={1} color={seColor} />.
