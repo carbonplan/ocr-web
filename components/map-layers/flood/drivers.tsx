@@ -68,6 +68,7 @@ const BarBreak = ({ k, sign }: { k: number; sign: number }) => (
     x={[k - 0.5, k + 0.5]}
     y={[sign * BREAK.at, sign * BREAK_END]}
     color='background'
+    sx={{ fill: 'var(--ocr-layer-bg, var(--theme-ui-colors-background))' }}
     style={{ pointerEvents: 'none' }}
   />
 )

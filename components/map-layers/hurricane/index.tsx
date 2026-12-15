@@ -1,4 +1,4 @@
-import MapLayer from '../map-layer'
+import LayerList from '../layer-list'
 import { useStore } from '@/lib/store'
 import { useScore } from '@/hooks/useScore'
 import { usePeakWind, WIND_SPEED_LAYER_ID } from '@/hooks/usePeakWind'
@@ -18,7 +18,8 @@ const HurricaneLayers = () => {
   const buildingQuery = useStore((state) => state.buildingQuery)
   const riskConfig = useStore((state) => state.riskConfig)
 
-  const { score, color } = useScore(selectedBuilding, 'hinted')
+  const { score, color: scoreColor } = useScore(selectedBuilding)
+  const color = score && score !== '0' ? scoreColor : undefined
   // peak winds are binned by Saffir-Simpson category rather than by risk score,
   // so that row carries its own color off the wind speed layer's scale
   const { value: peakWind, color: peakWindColor } = usePeakWind()
@@ -33,48 +34,54 @@ const HurricaneLayers = () => {
   )
 
   return (
-    <>
-      <MapLayer
-        label='Risk score'
-        value={score}
-        color={color}
-        checked={mapLayer === RISK_LAYER_ID}
-        setChecked={() => setMapLayer(RISK_LAYER_ID)}
-        unit='#'
-      >
-        <HurricaneRisk />
-      </MapLayer>
-      <MapLayer
-        label='Annual loss'
-        checked={mapLayer === ANNUAL_LOSS_LAYER_ID}
-        color={color}
-        setChecked={() => setMapLayer(ANNUAL_LOSS_LAYER_ID)}
-        value={annualLoss}
-      >
-        <AnnualLoss />
-      </MapLayer>
-      <MapLayer
-        label='Peak winds'
-        checked={mapLayer === WIND_SPEED_LAYER_ID}
-        setChecked={() => setMapLayer(WIND_SPEED_LAYER_ID)}
-        value={peakWind}
-        color={peakWindColor}
-        toFixed={0}
-        unit='#'
-      >
-        <PeakWinds />
-      </MapLayer>
-      <MapLayer
-        label='Previous storms'
-        checked={mapLayer === HISTORIC_STORMS_LAYER_ID}
-        setChecked={() => setMapLayer(HISTORIC_STORMS_LAYER_ID)}
-        value={storms ? storms.length : null}
-        toFixed={0}
-        unit='#'
-      >
-        <HistoricStorms />
-      </MapLayer>
-    </>
+    <LayerList
+      items={[
+        {
+          id: RISK_LAYER_ID,
+          group: 'Risk',
+          label: 'Risk score',
+          value: score,
+          color,
+          checked: mapLayer === RISK_LAYER_ID,
+          setChecked: () => setMapLayer(RISK_LAYER_ID),
+          unit: '#',
+          children: <HurricaneRisk />,
+        },
+        {
+          id: ANNUAL_LOSS_LAYER_ID,
+          group: 'Risk',
+          label: 'Annual loss',
+          checked: mapLayer === ANNUAL_LOSS_LAYER_ID,
+          color,
+          setChecked: () => setMapLayer(ANNUAL_LOSS_LAYER_ID),
+          value: annualLoss,
+          children: <AnnualLoss />,
+        },
+        {
+          id: WIND_SPEED_LAYER_ID,
+          group: 'Hazard intensity',
+          label: 'Peak winds',
+          checked: mapLayer === WIND_SPEED_LAYER_ID,
+          setChecked: () => setMapLayer(WIND_SPEED_LAYER_ID),
+          value: peakWind,
+          color: peakWindColor,
+          toFixed: 0,
+          unit: '#',
+          children: <PeakWinds />,
+        },
+        {
+          id: HISTORIC_STORMS_LAYER_ID,
+          group: 'History',
+          label: 'Previous storms',
+          checked: mapLayer === HISTORIC_STORMS_LAYER_ID,
+          setChecked: () => setMapLayer(HISTORIC_STORMS_LAYER_ID),
+          value: storms ? storms.length : null,
+          toFixed: 0,
+          unit: '#',
+          children: <HistoricStorms />,
+        },
+      ]}
+    />
   )
 }
 
