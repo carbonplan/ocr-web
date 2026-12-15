@@ -8,6 +8,19 @@ export type FutureWindow = 'fut1' | 'fut2'
 export type HazardSelection = {
   timePeriod: ScenarioKey
   futureWindow: FutureWindow
+  // an option id of the hazard's variants; anything else selects its default
+  variant: string | null
+}
+
+export const VARIANT_TOKEN = '{variant}'
+
+// Alternative versions of a hazard's projections, shown one at a time.
+// VARIANT_TOKEN in a variable name stands for the chosen option's id.
+export type HazardVariants = {
+  label: string
+  tooltip?: string
+  options: { id: string; label: string }[]
+  defaultId: string
 }
 
 export type HazardDataset = {
@@ -35,6 +48,9 @@ export type HazardVectorData = {
   // geoparquet-lod file of building footprints; feature ids are its row
   // numbers, so they differ between files
   buildings: string
+  // the tiled-geoparquet layout version of the buildings file; '0.1.0' when
+  // absent
+  buildingsLayout?: '0.2.0'
   // region GeoParquet: nation.parquet, states.parquet, counties partitioned by
   // state, tracts and blocks by county. Absent while a hazard's regions are
   // still in production.
@@ -134,6 +150,7 @@ export type HazardConfig = {
   climateTooltip?: string
   rasterOptions?: HazardRasterOptions
   datasets: HazardDatasets
+  variants?: HazardVariants
   timePeriodLabels: {
     current: string
     future?: string | Record<FutureWindow, string>

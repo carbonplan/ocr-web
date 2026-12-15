@@ -6,6 +6,7 @@ import {
   HazardDataset,
   HazardMapLayer,
   HazardSelection,
+  VARIANT_TOKEN,
 } from './types'
 
 export * from './types'
@@ -49,6 +50,28 @@ export const toDisplayUnits = (
   value: number | null | undefined,
 ): number | null => (value == null ? null : value * getUnitScale(config, id))
 
+/** The hazard's variant in effect: `variant` when it names one of the hazard's
+ * options, else the default; null for a hazard without variants. */
+export const resolveVariant = (
+  config: HazardConfig,
+  variant: string | null,
+): string | null => {
+  const variants = config.variants
+  if (!variants) return null
+  return variants.options.some((option) => option.id === variant)
+    ? variant
+    : variants.defaultId
+}
+
+const withVariant = (
+  config: HazardConfig,
+  variable: string,
+  variant: string | null,
+): string => {
+  const id = resolveVariant(config, variant)
+  return id === null ? variable : variable.replaceAll(VARIANT_TOKEN, id)
+}
+
 /** The variable layer `id` draws for `selection`: its own, for the selection's
  * time period when it has one per period, else the risk view's dataset variable. */
 export const resolveLayerVariable = (
@@ -62,7 +85,9 @@ export const resolveLayerVariable = (
   else if (selection.timePeriod === 'current') variable = own?.current
   else if (typeof own?.future === 'string') variable = own.future
   else variable = own?.future?.[selection.futureWindow]
-  return variable ?? resolveHazardDataset(config, selection).variable
+  return variable
+    ? withVariant(config, variable, selection.variant)
+    : resolveHazardDataset(config, selection).variable
 }
 
 export const resolveHazardDataset = (
@@ -75,19 +100,29 @@ export const resolveHazardDataset = (
   if (!future) {
     throw new Error(`No future data available for ${hazard.id}`)
   }
-  return 'source' in future
-    ? (future as HazardDataset)
-    : (future as Record<string, HazardDataset>)[selection.futureWindow]
+  const dataset =
+    'source' in future
+      ? (future as HazardDataset)
+      : (future as Record<string, HazardDataset>)[selection.futureWindow]
+  const variable = withVariant(hazard, dataset.variable, selection.variant)
+  return variable === dataset.variable ? dataset : { ...dataset, variable }
 }
 
-/** Every variable the hazard's datasets show, once each. */
+/** Every variable the hazard's datasets show, across its variants, once each. */
 export const getDatasetVariables = (hazard: HazardConfig): string[] => {
   const { current, future } = hazard.datasets
   let futures: HazardDataset[] = []
   if (future && 'source' in future) futures = [future as HazardDataset]
   else if (future)
     futures = Object.values(future as Record<string, HazardDataset>)
-  return [...new Set([current, ...futures].map((d) => d.variable))]
+  const variants = hazard.variants?.options.map((option) => option.id) ?? [null]
+  return [
+    ...new Set(
+      [current, ...futures].flatMap((d) =>
+        variants.map((variant) => withVariant(hazard, d.variable, variant)),
+      ),
+    ),
+  ]
 }
 
 /** The building columns map tiles carry for coloring. */

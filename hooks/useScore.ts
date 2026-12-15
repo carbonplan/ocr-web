@@ -33,6 +33,7 @@ export const useScore = (
 ) => {
   const timePeriod = useStore((state) => state.timePeriod)
   const futureWindow = useStore((state) => state.futureWindow)
+  const variant = useStore((state) => state.variant)
   const riskConfig = useStore((state) => state.riskConfig)
   const buildingsMode = riskConfig.buildingsMode
   const buildingQuery = useStore((state) => state.buildingQuery)
@@ -41,7 +42,7 @@ export const useScore = (
   const colormap = useColormap({ count: bins.length, name })
 
   let value: number | null = null
-  const selection = { timePeriod, futureWindow }
+  const selection = { timePeriod, futureWindow, variant }
   if (geo && 'buildingCount' in geo) {
     value = getGeographyMedian(geo, riskConfig, selection)
   } else if (

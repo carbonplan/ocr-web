@@ -7,18 +7,26 @@ import {
   HazardId,
   FutureWindow,
   isHazardId,
+  resolveVariant,
 } from './hazards'
 
 export type HazardParams = {
   hazard: HazardId
   futureWindow: FutureWindow | null
+  variant: string | null
   mapLayer: string | null
   selectorValue: number | null
 }
 
 // the default hazard is omitted from the URL, so its layers still resolve
 export function getHazardFromQuery(query: NextRouter['query']): HazardParams {
-  const { hazard: hazardParam, window: futureWindow, layer, rp } = query
+  const {
+    hazard: hazardParam,
+    window: futureWindow,
+    variant,
+    layer,
+    rp,
+  } = query
   const hazard =
     typeof hazardParam === 'string' && isHazardId(hazardParam)
       ? hazardParam
@@ -39,6 +47,11 @@ export function getHazardFromQuery(query: NextRouter['query']): HazardParams {
     hazard,
     futureWindow:
       futureWindow === 'fut1' || futureWindow === 'fut2' ? futureWindow : null,
+    variant:
+      typeof variant === 'string' &&
+      resolveVariant(RISKS[hazard], variant) === variant
+        ? variant
+        : null,
     mapLayer,
     selectorValue,
   }
@@ -48,6 +61,7 @@ export function updateHazardUrl(
   hazard: HazardId,
   futureWindow: FutureWindow,
   mapLayer: string,
+  variant: string | null,
 ): void {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
@@ -62,6 +76,13 @@ export function updateHazardUrl(
     } else {
       url.searchParams.set('window', futureWindow)
     }
+  }
+
+  const shownVariant = resolveVariant(RISKS[hazard], variant)
+  if (shownVariant && shownVariant !== RISKS[hazard].variants?.defaultId) {
+    url.searchParams.set('variant', shownVariant)
+  } else {
+    url.searchParams.delete('variant')
   }
 
   const layer = getMapLayer(RISKS[hazard], mapLayer)

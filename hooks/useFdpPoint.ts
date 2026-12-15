@@ -15,6 +15,7 @@ export const useFdpPoint = (): FdpPointQuery => {
   const riskConfig = useStore((state) => state.riskConfig)
   const timePeriod = useStore((state) => state.timePeriod)
   const futureWindow = useStore((state) => state.futureWindow)
+  const variant = useStore((state) => state.variant)
   const [query, setQuery] = useState<FdpPointQuery>({ status: 'idle' })
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export const useFdpPoint = (): FdpPointQuery => {
     const dataset = resolveHazardDataset(riskConfig, {
       timePeriod,
       futureWindow,
+      variant,
     })
     let cancelled = false
     setQuery({ status: 'loading' })
@@ -44,7 +46,7 @@ export const useFdpPoint = (): FdpPointQuery => {
     return () => {
       cancelled = true
     }
-  }, [point, riskConfig, timePeriod, futureWindow])
+  }, [point, riskConfig, timePeriod, futureWindow, variant])
 
   return query
 }

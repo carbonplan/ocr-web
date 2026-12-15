@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { centerOfMass, distance } from '@turf/turf'
-import { readRow } from 'tiled-geoparquet/tiles'
+import { buildingTiles } from '@/lib/building-tiles'
 import { LAYERS } from '@/lib/config'
 import { getTileVariables } from '@/lib/hazards'
 import { useStore } from '@/lib/store'
@@ -59,11 +59,12 @@ export const useBuildingUtils = () => {
       // tiles carry the hazard's variables at half precision; the row has them
       // at full precision, with the detail columns, and the block GEOID that
       // names the regions the building belongs to
-      readRow(file, Number(selected.id), [
-        ...getTileVariables(riskConfig),
-        ...riskConfig.vector.detailColumns,
-        'GEOID',
-      ])
+      buildingTiles(riskConfig.vector)
+        .readRow(file, Number(selected.id), [
+          ...getTileVariables(riskConfig),
+          ...riskConfig.vector.detailColumns,
+          'GEOID',
+        ])
         .then(({ GEOID, ...details }) => {
           if (!isCurrent()) return
           setSelectedBuilding({

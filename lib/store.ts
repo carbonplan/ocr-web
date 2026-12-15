@@ -59,8 +59,8 @@ export type HistoricEventsState =
   | { status: 'success'; kind: 'floods'; events: FloodEvent[] }
 
 const syncHazardUrl = (get: () => Store) => {
-  const { hazard, futureWindow, mapLayer } = get()
-  updateHazardUrl(hazard, futureWindow, mapLayer)
+  const { hazard, futureWindow, mapLayer, variant } = get()
+  updateHazardUrl(hazard, futureWindow, mapLayer, variant)
 }
 
 const sameBins = (a: number[], b: number[]) =>
@@ -154,6 +154,9 @@ type Store = {
   setHazard: (hazard: HazardId) => void
   futureWindow: FutureWindow
   setFutureWindow: (futureWindow: FutureWindow) => void
+  // an option id of riskConfig.variants; null for the hazard's default
+  variant: string | null
+  setVariant: (variant: string | null) => void
   // RISK_LAYER_ID for the risk view, or a HazardMapLayer id
   mapLayer: string
   setMapLayer: (mapLayer: string) => void
@@ -252,6 +255,11 @@ export const useStore = create<Store>((set, get) => ({
   futureWindow: 'fut1',
   setFutureWindow: (futureWindow) => {
     set({ futureWindow })
+    syncHazardUrl(get)
+  },
+  variant: null,
+  setVariant: (variant) => {
+    set({ variant })
     syncHazardUrl(get)
   },
   mapLayer: RISK_LAYER_ID,

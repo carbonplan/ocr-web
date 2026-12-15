@@ -43,8 +43,9 @@ const Index = () => {
   useEffect(() => {
     if (!router.isReady) return
     const params = getHazardFromQuery(router.query)
-    const { setHazard, setFutureWindow } = useStore.getState()
+    const { setHazard, setFutureWindow, setVariant } = useStore.getState()
     if (params.futureWindow) setFutureWindow(params.futureWindow)
+    if (params.variant) setVariant(params.variant)
     setHazard(params.hazard)
     if (params.mapLayer) {
       const { setMapLayer } = useStore.getState()

@@ -7,14 +7,14 @@ import {
   SourceSpecification,
   ExpressionSpecification,
 } from 'maplibre-gl'
-import { tileUrl } from 'tiled-geoparquet/tiles'
+import { buildingTiles } from '@/lib/building-tiles'
 import { BUILDING_MAX_ZOOM, LAYERS } from '@/lib/config'
 import { HazardConfig, getTileVariables } from '@/lib/hazards'
 
 /** The buildings source's tile URL: the hazard's footprints, carrying the
  * variables it colors by. */
 export const buildingTileUrl = (hazard: HazardConfig) =>
-  tileUrl({
+  buildingTiles(hazard.vector).tileUrl({
     url: hazard.vector.buildings,
     layer: LAYERS.buildings.layerName,
     properties: getTileVariables(hazard),
