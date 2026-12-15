@@ -90,7 +90,12 @@ const PeakWinds = () => {
         }
         size='xs'
         sx={{ mb: ['-5px'] }}
-        sxSelect={{ variant: 'description', pr: [3, 3, 3, 4] }}
+        sxSelect={{
+          variant: 'description',
+          pr: [3, 3, 3, 4],
+          bg: 'transparent',
+          '& option': { bg: 'background', color: 'primary' },
+        }}
       >
         {returnPeriods.map((rp) => (
           <option key={rp} value={rp}>

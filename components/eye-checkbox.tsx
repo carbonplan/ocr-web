@@ -62,7 +62,14 @@ const Eye = ({ sx }: { sx: ThemeUIStyleObject }) => {
 
 const EyeCheckbox = (props: Partial<InputProps>) => {
   return (
-    <Box sx={{ width: '18px', flexShrink: 0, position: 'relative' }}>
+    <Box
+      sx={{
+        width: '18px',
+        height: '18px',
+        flexShrink: 0,
+        position: 'relative',
+      }}
+    >
       <Input
         type='checkbox'
         {...props}

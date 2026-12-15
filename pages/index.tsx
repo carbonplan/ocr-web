@@ -20,6 +20,7 @@ import {
 import { useStore } from '@/lib/store'
 import { getHazardFromQuery } from '@/lib/url-utils'
 import { withPlausible } from '@/hocs/with-plausible'
+import SidebarVariantSwitcher from '@/components/sidebar-variant-switcher'
 
 const AGREEMENT_KEY = 'ocr.agreement'
 
@@ -183,6 +184,7 @@ const Index = () => {
         }}
       >
         {isMobile ? <MobileDrawer /> : <Sidebar />}
+        <SidebarVariantSwitcher />
         <Loading />
         <Map />
         <Legend />

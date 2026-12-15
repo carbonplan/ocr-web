@@ -1,4 +1,3 @@
-import { Flex } from 'theme-ui'
 import { useStore } from '@/lib/store'
 import Section from '../section'
 import FireLayers from './fire'
@@ -23,9 +22,7 @@ const Inner = () => {
 const MapLayers = () => {
   return (
     <Section label='Map layers' defaultExpanded>
-      <Flex sx={{ flexDirection: 'column', py: 2, gap: 3 }}>
-        <Inner />
-      </Flex>
+      <Inner />
     </Section>
   )
 }

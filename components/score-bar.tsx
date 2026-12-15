@@ -146,7 +146,7 @@ const ScoreBar = ({
               <ValueBadge
                 value={`${i}`}
                 unit='#'
-                color={colormap[i]}
+                color={i === 0 ? undefined : colormap[i]}
                 whitespace={false}
                 sx={{
                   width: '100%',

@@ -138,6 +138,10 @@ const RiskHistogram = () => {
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
             setGeographyLevel(e.target.value as GeographyKey)
           }}
+          sxSelect={{
+            bg: 'transparent',
+            '& option': { bg: 'background', color: 'primary' },
+          }}
           sx={{
             // one step below the xs size, so the arrow and the room left
             // for it shrink with the text (xs: 14px arrow, 26px padding)
@@ -243,7 +247,7 @@ const RiskHistogram = () => {
               key='median'
               value={score}
               unit='#'
-              color={score ? color : undefined}
+              color={score && score !== '0' ? color : undefined}
               whitespace={false}
               sx={{ minWidth: '34px' }}
             />,

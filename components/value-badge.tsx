@@ -38,8 +38,9 @@ const ValueBadge = ({
     formattedValue = value
   }
 
+  const defaultBg = mix('muted', 'background', 0.3)(theme)
   const colors: Partial<ThemeUIStyleObject> = {
-    backgroundColor: color ?? mix('muted', 'background', 0.3)(theme),
+    backgroundColor: color ?? `var(--ocr-badge-bg, ${defaultBg})`,
     color: value == null ? 'secondary' : 'primary',
   }
 
