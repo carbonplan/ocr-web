@@ -17,6 +17,7 @@ export const useBuildingQuery = () => {
   const riskConfig = useStore((state) => state.riskConfig)
   const timePeriod = useStore((state) => state.timePeriod)
   const futureWindow = useStore((state) => state.futureWindow)
+  const variant = useStore((state) => state.variant)
   const setBuildingQuery = useStore((state) => state.setBuildingQuery)
 
   // an attributes-mode point has no building row: the values on screen are read
@@ -28,11 +29,9 @@ export const useBuildingQuery = () => {
       !selectedArea
     )
       return
-    const dataset = resolveHazardDataset(riskConfig, {
-      timePeriod,
-      futureWindow,
-    })
-    const columns = getShownVariables(riskConfig, { timePeriod, futureWindow })
+    const selection = { timePeriod, futureWindow, variant }
+    const dataset = resolveHazardDataset(riskConfig, selection)
+    const columns = getShownVariables(riskConfig, selection)
     let cancelled = false
     setBuildingQuery({ status: 'loading' })
     queryStorePoint(dataset, columns, [selectedArea.lng, selectedArea.lat])
@@ -57,7 +56,14 @@ export const useBuildingQuery = () => {
     return () => {
       cancelled = true
     }
-  }, [selectedArea, riskConfig, timePeriod, futureWindow, setBuildingQuery])
+  }, [
+    selectedArea,
+    riskConfig,
+    timePeriod,
+    futureWindow,
+    variant,
+    setBuildingQuery,
+  ])
 
   useEffect(() => {
     if (riskConfig.id !== 'hurricane' && riskConfig.buildingsMode !== 'query')
@@ -67,6 +73,7 @@ export const useBuildingQuery = () => {
     const dataset = resolveHazardDataset(riskConfig, {
       timePeriod,
       futureWindow,
+      variant,
     })
     const period = dataset.variable.replace(/^ead_/, '')
 
@@ -97,5 +104,5 @@ export const useBuildingQuery = () => {
       })
 
     return () => controller.abort()
-  }, [point, riskConfig, timePeriod, futureWindow, setBuildingQuery])
+  }, [point, riskConfig, timePeriod, futureWindow, variant, setBuildingQuery])
 }

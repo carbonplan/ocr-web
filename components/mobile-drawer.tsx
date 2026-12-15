@@ -9,6 +9,7 @@ import {
   ClimateSelector,
   HazardSelector,
   TimePeriodSelector,
+  VariantSelector,
   Colorbar,
   DataDownloads,
   About,
@@ -121,6 +122,7 @@ const MobileDrawer = () => {
                 <HazardSelector />
                 <ClimateSelector />
                 <TimePeriodSelector />
+                <VariantSelector />
                 <SidebarDivider sx={{ mt: 3, mb: 0 }} />
               </Flex>
             </Drawer.Handle>

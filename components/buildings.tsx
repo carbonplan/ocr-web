@@ -21,6 +21,7 @@ const Buildings = () => {
   const clearSelections = useStore((state) => state.clearSelections)
   const timePeriod = useStore((state) => state.timePeriod)
   const futureWindow = useStore((state) => state.futureWindow)
+  const variant = useStore((state) => state.variant)
   const colorLimits = useStore((state) => state.colorLimits)
   const riskConfig = useStore((state) => state.riskConfig)
   const buildingsMode = riskConfig.buildingsMode
@@ -40,6 +41,7 @@ const Buildings = () => {
   const riskAttribute = getRiskVariable(riskConfig, {
     timePeriod,
     futureWindow,
+    variant,
   })
   const tiles = useMemo(() => buildingTileUrl(riskConfig), [riskConfig])
   const buildingsFile = riskConfig.vector.buildings

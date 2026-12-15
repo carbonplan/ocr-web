@@ -22,15 +22,14 @@ const ZarrLayer = () => {
   const colormap = useColormap()
   const timePeriod = useStore((state) => state.timePeriod)
   const futureWindow = useStore((state) => state.futureWindow)
+  const variant = useStore((state) => state.variant)
   const riskConfig = useStore((state) => state.riskConfig)
   const setZarrLoading = useStore((state) => state.setZarrLoading)
   const mapLayerId = useStore((state) => state.mapLayer)
   const activeLayer = getMapLayer(riskConfig, mapLayerId)
-  const dataset = resolveHazardDataset(riskConfig, { timePeriod, futureWindow })
-  const variable = resolveLayerVariable(riskConfig, mapLayerId, {
-    timePeriod,
-    futureWindow,
-  })
+  const selection = { timePeriod, futureWindow, variant }
+  const dataset = resolveHazardDataset(riskConfig, selection)
+  const variable = resolveLayerVariable(riskConfig, mapLayerId, selection)
   const unitScale = getUnitScale(riskConfig, mapLayerId)
   const categorical = activeLayer?.categorical ?? false
   const continuous = activeLayer?.continuous ?? false

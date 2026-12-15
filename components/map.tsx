@@ -10,7 +10,11 @@ import {
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Protocol } from 'pmtiles'
-import { PROTOCOL, prefetch, registerProtocol } from 'tiled-geoparquet/tiles'
+import {
+  BUILDING_PROTOCOLS,
+  buildingTiles,
+  registerBuildingProtocols,
+} from '@/lib/building-tiles'
 import { Box, useThemeUI } from 'theme-ui'
 import { useBreakpointIndex } from '@theme-ui/match-media'
 import { useMapTheme } from '../hooks/useMapTheme'
@@ -58,7 +62,7 @@ import {
 if (typeof window !== 'undefined') {
   const linked = new URLSearchParams(window.location.search).get('hazard')
   const hazard = RISKS[linked && isHazardId(linked) ? linked : DEFAULT_HAZARD]
-  prefetch(hazard.vector.buildings)
+  buildingTiles(hazard.vector).prefetch(hazard.vector.buildings)
   prefetchRegions(hazard)
 }
 
@@ -117,7 +121,7 @@ const MapComponent = () => {
     setMapLoading(true)
     const protocol = new Protocol()
     addProtocol('pmtiles', protocol.tile)
-    registerProtocol({ addProtocol })
+    registerBuildingProtocols({ addProtocol })
 
     const queryView = getMapViewFromQuery(router.query)
     const initialView = queryView || {
@@ -195,7 +199,7 @@ const MapComponent = () => {
       newMap.off('idle', handleLoadingOff)
       newMap.remove()
       removeProtocol('pmtiles')
-      removeProtocol(PROTOCOL)
+      BUILDING_PROTOCOLS.forEach(removeProtocol)
       setMap(null)
       setStyleLoaded(false)
     }

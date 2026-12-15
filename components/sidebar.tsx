@@ -7,6 +7,7 @@ import {
   ClimateSelector,
   HazardSelector,
   TimePeriodSelector,
+  VariantSelector,
   Colorbar,
   DataDownloads,
   About,
@@ -68,6 +69,7 @@ const SidebarComponent = () => {
             <HazardSelector />
             <ClimateSelector />
             <TimePeriodSelector />
+            <VariantSelector />
             <SidebarDivider sx={{ my: 0 }} />
             <Colorbar sx={{ my: 0 }} />
           </StickyStack>
