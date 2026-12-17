@@ -1,4 +1,4 @@
-import { OCR_BUCKET_URL } from '@/lib/config'
+import { OCR_BUCKET_URL, TILED_GEOPARQUET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import { HISTORIC_STORMS_LAYER_ID } from '@/lib/historic-events'
 
@@ -9,6 +9,11 @@ const OUTPUT =
   `${OCR_BUCKET_URL}/output/hurricane/${VERSION}`
 
 const STORE = `${OUTPUT}/store.icechunk`
+
+const BUILDINGS = `${
+  process.env.NEXT_PUBLIC_HURRICANE_OUTPUT_URL ??
+  `${TILED_GEOPARQUET_URL}/hurricane/${VERSION}`
+}/vector/buildings.geoparquet`
 
 // Saffir-Simpson category edges (1-min sustained wind, mph)
 const SAFFIR_SIMPSON = {
@@ -75,7 +80,7 @@ const hurricane: HazardConfig = {
   },
   vector: {
     version: VERSION,
-    buildings: `${OUTPUT}/vector/buildings.geoparquet`,
+    buildings: BUILDINGS,
     regions: `${OUTPUT}/vector/regions`,
     regionsExtension: 'geoparquet',
     statsBase: `${OUTPUT}/vector/region-analysis`,

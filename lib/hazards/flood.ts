@@ -1,4 +1,4 @@
-import { OCR_BUCKET_URL } from '@/lib/config'
+import { OCR_BUCKET_URL, TILED_GEOPARQUET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import { HISTORIC_FLOODS_LAYER_ID } from '@/lib/historic-events'
 
@@ -28,6 +28,11 @@ const DRIVER_INDICES = FDP_DRIVERS.map((_, i) => i)
 const OUTPUT =
   process.env.NEXT_PUBLIC_FLOOD_OUTPUT_URL ??
   `${OCR_BUCKET_URL}/output/flood/${VERSION}`
+
+const VECTOR = `${
+  process.env.NEXT_PUBLIC_FLOOD_OUTPUT_URL ??
+  `${TILED_GEOPARQUET_URL}/flood/${VERSION}`
+}/vector`
 
 const flood: HazardConfig = {
   id: 'flood',
@@ -60,8 +65,8 @@ const flood: HazardConfig = {
   },
   vector: {
     version: VERSION,
-    buildings: `${OUTPUT}/vector/buildings.geoparquet`,
-    regions: `${OUTPUT}/vector/regions`,
+    buildings: `${VECTOR}/buildings.geoparquet`,
+    regions: `${VECTOR}/regions`,
     regionsExtension: 'geoparquet',
     statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [],

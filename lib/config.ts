@@ -3,6 +3,10 @@ export const BASE_PATH = '/research/climate-risk'
 export const OCR_BUCKET_URL =
   'https://carbonplan-ocr.s3.us-west-2.amazonaws.com'
 
+// Tiled GeoParquet 0.2 builds of the buildings, flood region and MTBS files,
+// not yet published under output/ and input/
+export const TILED_GEOPARQUET_URL = `${OCR_BUCKET_URL}/scratch/shane/tiled-geoparquet-0.2`
+
 const EXPLORE_URL =
   'https://carbonplan-ocr.s3.us-west-2.amazonaws.com/ocr-explore'
 
@@ -12,7 +16,7 @@ const HISTORIC_INPUT_URL =
 
 export const HISTORIC_URLS = {
   stormTracks: `${HISTORIC_INPUT_URL}/ibtracs/20261112/ibtracs_tracks.parquet`,
-  firePerimeters: `${HISTORIC_INPUT_URL}/mtbs/20261110/mtbs_perims.parquet`,
+  firePerimeters: `${TILED_GEOPARQUET_URL}/input/historic/mtbs/20261110/mtbs_perims.parquet`,
   floodReports: `${EXPLORE_URL}/storm_events_conus_floods.pmtiles`,
   floodReportPoints: `${EXPLORE_URL}/storm_events_conus_flood_points.pmtiles`,
   floodSatellite: `${EXPLORE_URL}/gfd_conus_footprints.pmtiles`,
