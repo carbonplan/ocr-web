@@ -4,9 +4,9 @@ import { HISTORIC_FLOODS_LAYER_ID } from '@/lib/historic-events'
 
 const VERSION = 'v2.0.0'
 
-// Default score bins (percent) fit on CONUS buildings; also synced from the
-// GeoParquet `bins` metadata when region files load.
-const FLOOD_BINS = [0, 36, 45, 52, 58, 64, 70, 76, 85, 99]
+// Default score bins (percent); also synced from the GeoParquet `bins` metadata
+// when region files load.
+const FLOOD_BINS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
 
 // Store order of the `driver` dimension and of dominant_driver's classes.
 export const FDP_DRIVERS = [

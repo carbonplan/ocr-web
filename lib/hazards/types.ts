@@ -32,7 +32,7 @@ export type HazardRasterOptions = {
 // `${variable}_hist`.
 export type HazardVectorData = {
   version: string
-  // geoparquet-lod file of building footprints; feature ids are its row
+  // Tiled GeoParquet file of building footprints; feature ids are its row
   // numbers, so they differ between files
   buildings: string
   // region GeoParquet: nation.parquet, states.parquet, counties partitioned by
