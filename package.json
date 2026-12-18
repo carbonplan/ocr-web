@@ -43,7 +43,7 @@
     "react-animate-height": "^3.2.3",
     "react-dom": "^18.3.1",
     "theme-ui": "0.15.5",
-    "tiled-geoparquet": "file:vendor/tiled-geoparquet-e00c6c7.tgz",
+    "tiled-geoparquet": "^0.2.0",
     "vaul": "^1.1.2",
     "zarrita": "^0.7.3",
     "zustand": "^5.0.3"

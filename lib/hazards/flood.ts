@@ -1,12 +1,12 @@
-import { OCR_BUCKET_URL } from '@/lib/config'
+import { OCR_BUCKET_URL, TILED_GEOPARQUET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import { HISTORIC_FLOODS_LAYER_ID } from '@/lib/historic-events'
 
 const VERSION = 'v2.0.0'
 
-// Default score bins (percent) fit on CONUS buildings; also synced from the
-// GeoParquet `bins` metadata when region files load.
-const FLOOD_BINS = [0, 36, 45, 52, 58, 64, 70, 76, 85, 99]
+// Default score bins (percent); also synced from the GeoParquet `bins` metadata
+// when region files load.
+const FLOOD_BINS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
 
 // Store order of the `driver` dimension and of dominant_driver's classes.
 export const FDP_DRIVERS = [
@@ -28,6 +28,11 @@ const DRIVER_INDICES = FDP_DRIVERS.map((_, i) => i)
 const OUTPUT =
   process.env.NEXT_PUBLIC_FLOOD_OUTPUT_URL ??
   `${OCR_BUCKET_URL}/output/flood/${VERSION}`
+
+const VECTOR = `${
+  process.env.NEXT_PUBLIC_FLOOD_OUTPUT_URL ??
+  `${TILED_GEOPARQUET_URL}/flood/${VERSION}`
+}/vector`
 
 const flood: HazardConfig = {
   id: 'flood',
@@ -60,8 +65,8 @@ const flood: HazardConfig = {
   },
   vector: {
     version: VERSION,
-    buildings: `${OUTPUT}/vector/buildings.geoparquet`,
-    regions: `${OUTPUT}/vector/regions`,
+    buildings: `${VECTOR}/buildings.geoparquet`,
+    regions: `${VECTOR}/regions`,
     regionsExtension: 'geoparquet',
     statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [],

@@ -1,4 +1,4 @@
-import { OCR_BUCKET_URL } from '@/lib/config'
+import { OCR_BUCKET_URL, TILED_GEOPARQUET_URL } from '@/lib/config'
 import { HazardConfig } from './types'
 import { HISTORIC_FIRES_LAYER_ID } from '@/lib/historic-events'
 
@@ -76,7 +76,7 @@ const fire: HazardConfig = {
     version: VERSION,
     buildings:
       process.env.NEXT_PUBLIC_BUILDING_URL ??
-      `${OUTPUT}/vector/buildings.geoparquet`,
+      `${TILED_GEOPARQUET_URL}/fire/${VERSION}/vector/buildings.geoparquet`,
     regions: process.env.NEXT_PUBLIC_REGIONS_URL ?? `${OUTPUT}/vector/regions`,
     statsBase: `${OUTPUT}/vector/region-analysis`,
     detailColumns: [
